@@ -10,20 +10,21 @@ import 'pages/home_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (kIsWeb) {
-    await Firebase.initializeApp(
-        options: FirebaseOptions(
-            apiKey: "AIzaSyBA8Bxam2mYb44m0DeVuVl246l_AiwsYZg",
-            appId: "1:273070570620:web:08476712dccefa61109df9",
-            messagingSenderId: "273070570620",
-            projectId: "leavecare-7a6b4"));
-            
-            }
-  await Firebase.initializeApp().then((_) {
+  try {
+    if (kIsWeb) {
+      await Firebase.initializeApp(
+          options: const FirebaseOptions(
+              apiKey: "AIzaSyBA8Bxam2mYb44m0DeVuVl246l_AiwsYZg",
+              appId: "1:273070570620:web:08476712dccefa61109df9",
+              messagingSenderId: "273070570620",
+              projectId: "leavecare-7a6b4"));
+    } else {
+      await Firebase.initializeApp();
+    }
     print("Firebase initialized successfully!");
-  }).catchError((error) {
+  } catch (error) {
     print("Error initializing Firebase: $error");
-  });
+  }
   runApp(const MyApp());
 }
 
