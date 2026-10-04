@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -39,9 +40,12 @@ class MyApp extends StatelessWidget {
       darkTheme: MyTheme.darkTheme(context),
       debugShowCheckedModeBanner:
           false, //to remove the debug that is shown on app
-      initialRoute: MyRoutes.homeRoute,
+      // Open the home screen only when Firebase still has a signed-in user,
+      // otherwise start at the login screen.
+      home: FirebaseAuth.instance.currentUser == null
+          ? const LoginPage()
+          : const HomePage(),
       routes: {
-        "/": (context) => HomePage(), //object - can also use new keyword
         MyRoutes.homeRoute: (context) => const HomePage(),
         MyRoutes.signupRoute: (context) => const SignupPage(),
         MyRoutes.loginRoute: (context) => const LoginPage(),
