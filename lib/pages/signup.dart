@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:leavecare/utils/routes.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 
@@ -52,7 +51,6 @@ class _SignupPageState extends State<SignupPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscureText = true;
-  bool _isLoggedIn = false; // Tracks login state
   final _formKey = GlobalKey<FormState>();
 
   void moveToLogin(BuildContext context) async {
@@ -64,9 +62,8 @@ class _SignupPageState extends State<SignupPage> {
           context: context,
         );
         if (user != null) {
-          // User successfully created, set login status and navigate to login
-          await _saveLoginStatus(true);
-          Navigator.pushReplacementNamed(context, MyRoutes.loginRoute);
+          // The new account is already signed in, so go straight home
+          Navigator.pushReplacementNamed(context, MyRoutes.homeRoute);
         } else {
           _showAlertDialog("Sign Up Failed. Please try again.");
         }
@@ -75,23 +72,6 @@ class _SignupPageState extends State<SignupPage> {
         _showAlertDialog("An error occurred. Please try again later.");
       }
     }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _checkLoginStatus();
-  }
-
-  Future<void> _checkLoginStatus() async {
-    final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
-      if (_isLoggedIn) {
-        // If logged in, navigate to home page directly
-        Navigator.of(context).pushReplacementNamed(MyRoutes.homeRoute);
-      }
-    });
   }
 
   void _showAlertDialog(String message) {
@@ -111,11 +91,6 @@ class _SignupPageState extends State<SignupPage> {
         ],
       ),
     );
-  }
-
-  Future<void> _saveLoginStatus(bool isLoggedIn) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('isLoggedIn', isLoggedIn);
   }
 
   @override

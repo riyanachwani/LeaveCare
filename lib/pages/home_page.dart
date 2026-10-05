@@ -4,7 +4,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:leavecare/utils/email.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:leavecare/utils/routes.dart';
 import 'package:leavecare/utils/fetchData.dart';
 
@@ -82,13 +81,8 @@ class _HomePageState extends State<HomePage> {
   Future<void> _logout() async {
     FirebaseAuth auth = FirebaseAuth.instance;
     await auth.signOut();
-    await _saveLoginStatus(false); // Set login status to false
+    if (!mounted) return;
     Navigator.of(context).pushReplacementNamed(MyRoutes.loginRoute);
-  }
-
-  Future<void> _saveLoginStatus(bool isLoggedIn) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('isLoggedIn', isLoggedIn);
   }
 
   @override
