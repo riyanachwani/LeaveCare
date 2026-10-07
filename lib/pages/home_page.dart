@@ -87,7 +87,6 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    fetchData();
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.white,
@@ -564,7 +563,6 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildLeaveRequestForm(BuildContext context) {
-    fetchData();
     return Card(
       elevation: 5,
       margin: EdgeInsets.all(15),
@@ -875,7 +873,6 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildProfileContentCard(BuildContext context) {
-    fetchData();
     return Center(
       child: Container(
         child: Card(
