@@ -57,7 +57,7 @@ class _HomePageState extends State<HomePage> {
         userPhone = phoneNumber;
         userDept = department;
       });
-    }, _isDisposed);
+    }, () => mounted);
   }
 
   Future<void> _selectDate(
