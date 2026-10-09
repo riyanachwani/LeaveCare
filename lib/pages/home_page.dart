@@ -781,7 +781,9 @@ class _HomePageState extends State<HomePage> {
 
   void _saveLeaveRequestData() async {
     String userId = FirebaseAuth.instance.currentUser?.uid ?? '';
-    String supervisorEmail = _supervisorEmail;
+    // Firebase Auth stores emails in lower case, and the approval tab looks
+    // the supervisor's document up by that email, so normalise it here.
+    String supervisorEmail = _supervisorEmail.trim().toLowerCase();
 
     if (userId.isNotEmpty) {
       // Create a new leave request entry
@@ -791,7 +793,7 @@ class _HomePageState extends State<HomePage> {
         'end_date': _endDateController.text,
         'time_off': _timeOff,
         'supervisor_name': _supervisorName,
-        'supervisor_email': _supervisorEmail,
+        'supervisor_email': supervisorEmail,
       };
 
       // Add the new entry to the 'leave_requests' array
@@ -812,13 +814,15 @@ class _HomePageState extends State<HomePage> {
       };
 
       try {
-        // Add the new entry to the 'leave_approvals' array in supervisor's document
+        // Add the new entry to the 'leave_approvals' array in the supervisor's
+        // document. This is the collection the Leave Approval tab reads, and
+        // merge creates the document the first time a supervisor is used.
         await FirebaseFirestore.instance
-            .collection('users')
+            .collection('supervisor')
             .doc(supervisorEmail)
-            .update({
+            .set({
           'leave_approvals': FieldValue.arrayUnion([newLeaveApproval])
-        });
+        }, SetOptions(merge: true));
         print('Leave approval added successfully.');
       } catch (e) {
         print('Error updating leave approvals: $e');
