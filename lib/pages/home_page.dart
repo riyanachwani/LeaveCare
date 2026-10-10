@@ -20,8 +20,6 @@ class _HomePageState extends State<HomePage> {
   late TextEditingController _endDateController;
   String _updatedPhoneNumber = '';
   String _updatedDepartment = '';
-  bool _profileClicked = false;
-  bool _isDisposed = false;
   String userPhone = '';
   String userDept = '';
   String userEmail = FirebaseAuth.instance.currentUser?.email ?? 'Unknown';
@@ -47,7 +45,6 @@ class _HomePageState extends State<HomePage> {
   void dispose() {
     _startDateController.dispose();
     _endDateController.dispose();
-    _isDisposed = true;
     super.dispose();
   }
 
@@ -128,77 +125,6 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
-  }
-
-  void _submitLeaveRequest() {
-    String userId = FirebaseAuth.instance.currentUser?.uid ?? '';
-    if (userId.isNotEmpty) {
-      FirebaseFirestore.instance
-          .collection('users')
-          .doc(userId)
-          .get()
-          .then((userDoc) {
-        if (userDoc.exists) {
-          String supervisorEmail = userDoc['supervisor_email'] ?? '';
-          String supervisorName = userDoc['supervisor_name'] ?? '';
-
-          // Create a new leave request object
-          Map<String, dynamic> leaveRequest = {
-            'leaveType': _leaveType,
-            'startDate': _startDateController.text,
-            'endDate': _endDateController.text,
-            'timeOff': _timeOff,
-            'supervisorName': supervisorName,
-            'supervisorEmail': supervisorEmail,
-            'status': 'Pending',
-          };
-
-          // Update the user's document with the new leave request
-          FirebaseFirestore.instance.collection('users').doc(userId).update({
-            'leave_requests': FieldValue.arrayUnion([leaveRequest]),
-          }).then((_) {
-            // Refresh leave requests after submission
-            _fetchLeaveRequests();
-
-            // Add a leave approval entry in the supervisor's document
-            if (supervisorEmail.isNotEmpty) {
-              // Create a new leave approval entry
-              Map<String, dynamic> newLeaveApproval = {
-                'leave_type': _leaveType,
-                'start_date': _startDateController.text,
-                'end_date': _endDateController.text,
-                'time_off': _timeOff,
-                'user_email': FirebaseAuth.instance.currentUser?.email ??
-                    '', // Add user's email
-                'user_phone':
-                    userDoc['phone_number'] ?? '', // Add user's phone number
-              };
-
-              // Add the new entry to the 'leave_approvals' array in supervisor's document
-              FirebaseFirestore.instance
-                  .collection('supervisor')
-                  .doc(supervisorEmail)
-                  .update({
-                'leave_approvals': FieldValue.arrayUnion([newLeaveApproval])
-              }).then((_) {
-                print('Leave approval added successfully.');
-              }).catchError((error) {
-                print('Error updating leave approvals: $error');
-                // Handle the error if other issues occur
-              });
-            }
-          }).catchError((error) {
-            // Handle errors if any
-            print('Error submitting leave request: $error');
-          });
-        } else {
-          print('User document not found.');
-        }
-      }).catchError((error) {
-        // Handle errors if any
-        print('Error fetching user document: $error');
-      });
-    }
   }
 
   Widget _buildLeaveApproval(BuildContext context) {
@@ -854,14 +780,7 @@ class _HomePageState extends State<HomePage> {
         InkWell(
           onTap: () {
             setState(() {
-              if (_selectedIndex == index) {
-                if (_selectedIndex == 2) {
-                  _profileClicked = !_profileClicked;
-                }
-              } else {
-                _selectedIndex = index;
-                _profileClicked = false;
-              }
+              _selectedIndex = index;
             });
           },
           child: SizedBox(
@@ -1029,7 +948,7 @@ class _HomePageState extends State<HomePage> {
             .get();
         if (userDoc.exists) {
           List<dynamic> leaveRequests = userDoc['leave_requests'] ?? [];
-          if (!_isDisposed) {
+          if (mounted) {
             setState(() {
               _leaveRequests = leaveRequests
                   .cast<Map<String, dynamic>>(); // Cast to the correct type
@@ -1039,7 +958,7 @@ class _HomePageState extends State<HomePage> {
       } catch (e) {
         // Handle error here
         print('Error fetching leave requests: $e');
-        if (!_isDisposed) {
+        if (mounted) {
           setState(() {
             _leaveRequests = []; // Clear leave requests
           });
