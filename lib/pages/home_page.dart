@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:leavecare/utils/email.dart';
 import 'package:leavecare/utils/routes.dart';
 import 'package:leavecare/utils/fetchData.dart';
+import 'package:leavecare/utils/dates.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({Key? key});
@@ -18,6 +19,8 @@ class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
   late TextEditingController _startDateController;
   late TextEditingController _endDateController;
+  DateTime? _startDate;
+  DateTime? _endDate;
   String _updatedPhoneNumber = '';
   String _updatedDepartment = '';
   String userPhone = '';
@@ -57,20 +60,35 @@ class _HomePageState extends State<HomePage> {
     }, () => mounted);
   }
 
-  Future<void> _selectDate(
-      BuildContext context, TextEditingController controller) async {
+  Future<void> _selectDate(BuildContext context, {required bool isStart}) async {
+    final DateTime today = DateUtils.dateOnly(DateTime.now());
+    // The end date can never be earlier than the chosen start date.
+    final DateTime firstDate =
+        !isStart && _startDate != null ? _startDate! : DateTime(2022);
+    DateTime initialDate = (isStart ? _startDate : _endDate) ??
+        (!isStart && _startDate != null ? _startDate! : today);
+    if (initialDate.isBefore(firstDate)) initialDate = firstDate;
+
     final DateTime? pickedDate = await showDatePicker(
       context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime(2022),
+      initialDate: initialDate,
+      firstDate: firstDate,
       lastDate: DateTime(2100),
     );
     if (pickedDate != null && mounted) {
       setState(() {
-        final formattedDate =
-            "${pickedDate.year}-${pickedDate.month}-${pickedDate.day}";
-        controller.text =
-            formattedDate; // Update the text field with the selected date
+        if (isStart) {
+          _startDate = pickedDate;
+          _startDateController.text = formatDate(pickedDate);
+          // Clear an end date that now falls before the new start date.
+          if (_endDate != null && _endDate!.isBefore(pickedDate)) {
+            _endDate = null;
+            _endDateController.clear();
+          }
+        } else {
+          _endDate = pickedDate;
+          _endDateController.text = formatDate(pickedDate);
+        }
       });
     }
   }
@@ -576,8 +594,9 @@ class _HomePageState extends State<HomePage> {
                   Expanded(
                     child: TextFormField(
                       controller: _startDateController,
+                      readOnly: true,
                       onTap: () {
-                        _selectDate(context, _startDateController);
+                        _selectDate(context, isStart: true);
                       },
                       decoration: InputDecoration(
                         labelText: 'Start Date',
@@ -595,8 +614,9 @@ class _HomePageState extends State<HomePage> {
                   Expanded(
                     child: TextFormField(
                       controller: _endDateController,
+                      readOnly: true,
                       onTap: () {
-                        _selectDate(context, _endDateController);
+                        _selectDate(context, isStart: false);
                       },
                       decoration: InputDecoration(
                         labelText: 'End Date',
