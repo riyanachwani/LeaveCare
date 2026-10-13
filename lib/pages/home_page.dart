@@ -7,6 +7,7 @@ import 'package:leavecare/utils/email.dart';
 import 'package:leavecare/utils/routes.dart';
 import 'package:leavecare/utils/fetchData.dart';
 import 'package:leavecare/utils/dates.dart';
+import 'package:leavecare/utils/validators.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({Key? key});
@@ -21,6 +22,7 @@ class _HomePageState extends State<HomePage> {
   late TextEditingController _endDateController;
   DateTime? _startDate;
   DateTime? _endDate;
+  final GlobalKey<FormState> _leaveFormKey = GlobalKey<FormState>();
   String _updatedPhoneNumber = '';
   String _updatedDepartment = '';
   String userPhone = '';
@@ -60,7 +62,8 @@ class _HomePageState extends State<HomePage> {
     }, () => mounted);
   }
 
-  Future<void> _selectDate(BuildContext context, {required bool isStart}) async {
+  Future<void> _selectDate(BuildContext context,
+      {required bool isStart}) async {
     final DateTime today = DateUtils.dateOnly(DateTime.now());
     // The end date can never be earlier than the chosen start date.
     final DateTime firstDate =
@@ -524,201 +527,218 @@ class _HomePageState extends State<HomePage> {
         ),
         child: Padding(
           padding: const EdgeInsets.all(20.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Leave Request Form',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 30,
-                  fontWeight: FontWeight.bold,
+          child: Form(
+            key: _leaveFormKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Leave Request Form',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 30,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              ),
-              SizedBox(height: 15),
-              Text(
-                'Email: $userEmail',
-                style: TextStyle(
-                  fontSize: 18,
-                  color: Colors.white,
-                ),
-              ),
-              SizedBox(height: 15),
-              Text(
-                'Phone: $userPhone',
-                style: TextStyle(
-                  fontSize: 18,
-                  color: Colors.white,
-                ),
-              ),
-              SizedBox(height: 15),
-              Text(
-                'Department: $userDept',
-                style: TextStyle(
-                  fontSize: 18,
-                  color: Colors.white,
-                ),
-              ),
-              SizedBox(height: 15),
-              DropdownButtonFormField<String>(
-                decoration: InputDecoration(
-                  labelText: 'Leave Type',
-                  labelStyle: TextStyle(
-                    color: Color(0xFF1f3921),
+                SizedBox(height: 15),
+                Text(
+                  'Email: $userEmail',
+                  style: TextStyle(
                     fontSize: 18,
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Color(0xFF1f3921)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Color(0xFF1f3921)),
+                    color: Colors.white,
                   ),
                 ),
-                items: ['Vacation', 'Sick Leave', 'Personal Reasons', 'Other']
-                    .map((String value) {
-                  return DropdownMenuItem<String>(
-                    value: value,
-                    child: Text(
-                      value,
-                      style: TextStyle(color: Colors.black, fontSize: 18),
+                SizedBox(height: 15),
+                Text(
+                  'Phone: $userPhone',
+                  style: TextStyle(
+                    fontSize: 18,
+                    color: Colors.white,
+                  ),
+                ),
+                SizedBox(height: 15),
+                Text(
+                  'Department: $userDept',
+                  style: TextStyle(
+                    fontSize: 18,
+                    color: Colors.white,
+                  ),
+                ),
+                SizedBox(height: 15),
+                DropdownButtonFormField<String>(
+                  decoration: InputDecoration(
+                    labelText: 'Leave Type',
+                    labelStyle: TextStyle(
+                      color: Color(0xFF1f3921),
+                      fontSize: 18,
                     ),
-                  );
-                }).toList(),
-                onChanged: (String? value) {
-                  _leaveType = value ?? '';
-                },
-              ),
-              SizedBox(height: 15),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _startDateController,
-                      readOnly: true,
-                      onTap: () {
-                        _selectDate(context, isStart: true);
-                      },
-                      decoration: InputDecoration(
-                        labelText: 'Start Date',
-                        labelStyle: TextStyle(color: Color(0xFF1f3921)),
-                        focusedBorder: OutlineInputBorder(
-                          borderSide: BorderSide(color: Color(0xFF1f3921)),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderSide: BorderSide(color: Color(0xFF1f3921)),
-                        ),
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: Color(0xFF1f3921)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: Color(0xFF1f3921)),
+                    ),
+                  ),
+                  items: ['Vacation', 'Sick Leave', 'Personal Reasons', 'Other']
+                      .map((String value) {
+                    return DropdownMenuItem<String>(
+                      value: value,
+                      child: Text(
+                        value,
+                        style: TextStyle(color: Colors.black, fontSize: 18),
                       ),
-                    ),
-                  ),
-                  SizedBox(width: 20),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _endDateController,
-                      readOnly: true,
-                      onTap: () {
-                        _selectDate(context, isStart: false);
-                      },
-                      decoration: InputDecoration(
-                        labelText: 'End Date',
-                        labelStyle: TextStyle(color: Color(0xFF1f3921)),
-                        focusedBorder: OutlineInputBorder(
-                          borderSide: BorderSide(color: Color(0xFF1f3921)),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderSide: BorderSide(color: Color(0xFF1f3921)),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 15),
-              DropdownButtonFormField<String>(
-                decoration: InputDecoration(
-                  labelText: 'Time Off',
-                  labelStyle: TextStyle(color: Color(0xFF1f3921)),
-                  focusedBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Color(0xFF1f3921)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Color(0xFF1f3921)),
-                  ),
-                ),
-                items: [
-                  'Multiple Days',
-                  'Full Day',
-                  'Half Day',
-                  'Specific Hours'
-                ].map((String value) {
-                  return DropdownMenuItem<String>(
-                    value: value,
-                    child: Text(
-                      value,
-                      style: TextStyle(color: Colors.black, fontSize: 18),
-                    ),
-                  );
-                }).toList(),
-                onChanged: (String? value) {
-                  _timeOff = value ?? '';
-                },
-              ),
-              SizedBox(height: 15),
-              TextFormField(
-                decoration: InputDecoration(
-                  labelText: 'Supervisor Name',
-                  labelStyle: TextStyle(color: Color(0xFF1f3921)),
-                  focusedBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Color(0xFF1f3921)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Color(0xFF1f3921)),
-                  ),
-                ),
-                onChanged: (value) {
-                  _supervisorName = value;
-                },
-              ),
-              SizedBox(height: 15),
-              TextFormField(
-                decoration: InputDecoration(
-                  labelText: 'Supervisor Email',
-                  labelStyle: TextStyle(color: Color(0xFF1f3921)),
-                  focusedBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Color(0xFF1f3921)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Color(0xFF1f3921)),
-                  ),
-                ),
-                onChanged: (value) {
-                  _supervisorEmail = value;
-                },
-              ),
-              SizedBox(height: 15),
-              Material(
-                color: Color(0xFF69BF6F),
-                borderRadius: BorderRadius.circular(8),
-                child: InkWell(
-                  onTap: () {
-                    // Call function to save leave request data to Firestore
-                    sendEmail(userEmail);
-                    _saveLeaveRequestData();
+                    );
+                  }).toList(),
+                  onChanged: (String? value) {
+                    _leaveType = value ?? '';
                   },
-                  child: Container(
-                    height: 50,
-                    alignment: Alignment.center,
-                    child: Text(
-                      "Send Email",
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18,
-                        color: Colors.white,
+                  validator: (value) =>
+                      Validators.required(value, 'Leave type'),
+                ),
+                SizedBox(height: 15),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _startDateController,
+                        readOnly: true,
+                        onTap: () {
+                          _selectDate(context, isStart: true);
+                        },
+                        validator: (value) =>
+                            Validators.required(value, 'Start date'),
+                        decoration: InputDecoration(
+                          labelText: 'Start Date',
+                          labelStyle: TextStyle(color: Color(0xFF1f3921)),
+                          focusedBorder: OutlineInputBorder(
+                            borderSide: BorderSide(color: Color(0xFF1f3921)),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderSide: BorderSide(color: Color(0xFF1f3921)),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 20),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _endDateController,
+                        readOnly: true,
+                        onTap: () {
+                          _selectDate(context, isStart: false);
+                        },
+                        validator: (value) =>
+                            Validators.required(value, 'End date') ??
+                            Validators.dateRange(_startDate, _endDate),
+                        decoration: InputDecoration(
+                          labelText: 'End Date',
+                          labelStyle: TextStyle(color: Color(0xFF1f3921)),
+                          focusedBorder: OutlineInputBorder(
+                            borderSide: BorderSide(color: Color(0xFF1f3921)),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderSide: BorderSide(color: Color(0xFF1f3921)),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 15),
+                DropdownButtonFormField<String>(
+                  decoration: InputDecoration(
+                    labelText: 'Time Off',
+                    labelStyle: TextStyle(color: Color(0xFF1f3921)),
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: Color(0xFF1f3921)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: Color(0xFF1f3921)),
+                    ),
+                  ),
+                  items: [
+                    'Multiple Days',
+                    'Full Day',
+                    'Half Day',
+                    'Specific Hours'
+                  ].map((String value) {
+                    return DropdownMenuItem<String>(
+                      value: value,
+                      child: Text(
+                        value,
+                        style: TextStyle(color: Colors.black, fontSize: 18),
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (String? value) {
+                    _timeOff = value ?? '';
+                  },
+                  validator: (value) => Validators.required(value, 'Time off'),
+                ),
+                SizedBox(height: 15),
+                TextFormField(
+                  decoration: InputDecoration(
+                    labelText: 'Supervisor Name',
+                    labelStyle: TextStyle(color: Color(0xFF1f3921)),
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: Color(0xFF1f3921)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: Color(0xFF1f3921)),
+                    ),
+                  ),
+                  onChanged: (value) {
+                    _supervisorName = value;
+                  },
+                  validator: (value) =>
+                      Validators.required(value, 'Supervisor name'),
+                ),
+                SizedBox(height: 15),
+                TextFormField(
+                  decoration: InputDecoration(
+                    labelText: 'Supervisor Email',
+                    labelStyle: TextStyle(color: Color(0xFF1f3921)),
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: Color(0xFF1f3921)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: Color(0xFF1f3921)),
+                    ),
+                  ),
+                  keyboardType: TextInputType.emailAddress,
+                  onChanged: (value) {
+                    _supervisorEmail = value;
+                  },
+                  validator: (value) =>
+                      Validators.email(value, fieldName: 'Supervisor email'),
+                ),
+                SizedBox(height: 15),
+                Material(
+                  color: Color(0xFF69BF6F),
+                  borderRadius: BorderRadius.circular(8),
+                  child: InkWell(
+                    onTap: () {
+                      // Only send and save a request when every field is valid
+                      if (!_leaveFormKey.currentState!.validate()) return;
+                      sendEmail(userEmail);
+                      _saveLeaveRequestData();
+                    },
+                    child: Container(
+                      height: 50,
+                      alignment: Alignment.center,
+                      child: Text(
+                        "Send Email",
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
