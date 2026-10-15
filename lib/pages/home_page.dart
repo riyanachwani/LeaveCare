@@ -720,7 +720,15 @@ class _HomePageState extends State<HomePage> {
                     onTap: () {
                       // Only send and save a request when every field is valid
                       if (!_leaveFormKey.currentState!.validate()) return;
-                      sendEmail(userEmail);
+                      sendLeaveRequestEmail(LeaveEmailDetails(
+                        employeeEmail: userEmail,
+                        supervisorName: _supervisorName.trim(),
+                        supervisorEmail: _supervisorEmail.trim(),
+                        leaveType: _leaveType,
+                        startDate: _startDateController.text,
+                        endDate: _endDateController.text,
+                        timeOff: _timeOff,
+                      ));
                       _saveLeaveRequestData();
                     },
                     child: Container(
