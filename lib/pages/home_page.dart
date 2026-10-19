@@ -23,6 +23,7 @@ class _HomePageState extends State<HomePage> {
   DateTime? _startDate;
   DateTime? _endDate;
   final GlobalKey<FormState> _leaveFormKey = GlobalKey<FormState>();
+  bool _isSubmitting = false;
   String _updatedPhoneNumber = '';
   String _updatedDepartment = '';
   String userPhone = '';
@@ -717,31 +718,27 @@ class _HomePageState extends State<HomePage> {
                   color: Color(0xFF69BF6F),
                   borderRadius: BorderRadius.circular(8),
                   child: InkWell(
-                    onTap: () {
-                      // Only send and save a request when every field is valid
-                      if (!_leaveFormKey.currentState!.validate()) return;
-                      sendLeaveRequestEmail(LeaveEmailDetails(
-                        employeeEmail: userEmail,
-                        supervisorName: _supervisorName.trim(),
-                        supervisorEmail: _supervisorEmail.trim(),
-                        leaveType: _leaveType,
-                        startDate: _startDateController.text,
-                        endDate: _endDateController.text,
-                        timeOff: _timeOff,
-                      ));
-                      _saveLeaveRequestData();
-                    },
+                    onTap: _isSubmitting ? null : _submitLeaveRequest,
                     child: Container(
                       height: 50,
                       alignment: Alignment.center,
-                      child: Text(
-                        "Send Email",
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 18,
-                          color: Colors.white,
-                        ),
-                      ),
+                      child: _isSubmitting
+                          ? const SizedBox(
+                              height: 24,
+                              width: 24,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(
+                              "Send Email",
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 18,
+                                color: Colors.white,
+                              ),
+                            ),
                     ),
                   ),
                 ),
@@ -753,55 +750,102 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  void _saveLeaveRequestData() async {
+  /// Validates the form, opens the email to the supervisor, saves the
+  /// request and tells the user how it went.
+  Future<void> _submitLeaveRequest() async {
+    if (!_leaveFormKey.currentState!.validate()) return;
+    setState(() => _isSubmitting = true);
+
+    final bool emailOpened = await sendLeaveRequestEmail(LeaveEmailDetails(
+      employeeEmail: userEmail,
+      supervisorName: _supervisorName.trim(),
+      supervisorEmail: _supervisorEmail.trim(),
+      leaveType: _leaveType,
+      startDate: _startDateController.text,
+      endDate: _endDateController.text,
+      timeOff: _timeOff,
+    ));
+    final bool saved = await _saveLeaveRequestData();
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+
+    final messenger = ScaffoldMessenger.of(context);
+    if (!saved) {
+      messenger.showSnackBar(const SnackBar(
+          content:
+              Text('Could not save your leave request. Please try again.')));
+      return;
+    }
+    messenger.showSnackBar(SnackBar(
+        content: Text(emailOpened
+            ? 'Leave request saved and email opened for your supervisor.'
+            : 'Leave request saved, but no mail app could be opened.')));
+    _resetLeaveForm();
+    _fetchLeaveRequests();
+  }
+
+  void _resetLeaveForm() {
+    _leaveFormKey.currentState?.reset();
+    _startDateController.clear();
+    _endDateController.clear();
+    setState(() {
+      _startDate = null;
+      _endDate = null;
+      _leaveType = '';
+      _timeOff = '';
+      _supervisorName = '';
+      _supervisorEmail = '';
+    });
+  }
+
+  /// Saves the request to the user's record and queues it for the supervisor.
+  /// Returns false if the request could not be saved.
+  Future<bool> _saveLeaveRequestData() async {
     String userId = FirebaseAuth.instance.currentUser?.uid ?? '';
     // Firebase Auth stores emails in lower case, and the approval tab looks
     // the supervisor's document up by that email, so normalise it here.
     String supervisorEmail = _supervisorEmail.trim().toLowerCase();
+    if (userId.isEmpty) return false;
 
-    if (userId.isNotEmpty) {
-      // Create a new leave request entry
-      Map<String, dynamic> newLeaveRequest = {
-        'leave_type': _leaveType,
-        'start_date': _startDateController.text,
-        'end_date': _endDateController.text,
-        'time_off': _timeOff,
-        'supervisor_name': _supervisorName,
-        'supervisor_email': supervisorEmail,
-      };
+    // Create a new leave request entry
+    Map<String, dynamic> newLeaveRequest = {
+      'leave_type': _leaveType,
+      'start_date': _startDateController.text,
+      'end_date': _endDateController.text,
+      'time_off': _timeOff,
+      'supervisor_name': _supervisorName.trim(),
+      'supervisor_email': supervisorEmail,
+    };
 
+    // Create the matching entry for the supervisor's approval queue
+    Map<String, dynamic> newLeaveApproval = {
+      'leave_type': _leaveType,
+      'start_date': _startDateController.text,
+      'end_date': _endDateController.text,
+      'time_off': _timeOff,
+      'user_email': userEmail, // Add user's email
+      'user_phone': userPhone, // Add user's phone number
+    };
+
+    try {
       // Add the new entry to the 'leave_requests' array
       await FirebaseFirestore.instance.collection('users').doc(userId).update({
         'leave_requests': FieldValue.arrayUnion([newLeaveRequest])
       });
-    }
 
-    if (supervisorEmail.isNotEmpty) {
-      // Create a new leave approval entry
-      Map<String, dynamic> newLeaveApproval = {
-        'leave_type': _leaveType,
-        'start_date': _startDateController.text,
-        'end_date': _endDateController.text,
-        'time_off': _timeOff,
-        'user_email': userEmail, // Add user's email
-        'user_phone': userPhone, // Add user's phone number
-      };
-
-      try {
-        // Add the new entry to the 'leave_approvals' array in the supervisor's
-        // document. This is the collection the Leave Approval tab reads, and
-        // merge creates the document the first time a supervisor is used.
-        await FirebaseFirestore.instance
-            .collection('supervisor')
-            .doc(supervisorEmail)
-            .set({
-          'leave_approvals': FieldValue.arrayUnion([newLeaveApproval])
-        }, SetOptions(merge: true));
-        print('Leave approval added successfully.');
-      } catch (e) {
-        print('Error updating leave approvals: $e');
-        // Handle the error if other issues occur
-      }
+      // Add the new entry to the 'leave_approvals' array in the supervisor's
+      // document. This is the collection the Leave Approval tab reads, and
+      // merge creates the document the first time a supervisor is used.
+      await FirebaseFirestore.instance
+          .collection('supervisor')
+          .doc(supervisorEmail)
+          .set({
+        'leave_approvals': FieldValue.arrayUnion([newLeaveApproval])
+      }, SetOptions(merge: true));
+      return true;
+    } catch (e) {
+      print('Error saving leave request: $e');
+      return false;
     }
   }
 
