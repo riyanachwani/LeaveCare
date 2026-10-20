@@ -419,83 +419,82 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           SizedBox(height: 15),
-          if (_leaveRequests != null && _leaveRequests.isNotEmpty)
+          if (_leaveRequests.isNotEmpty)
             ListView.builder(
               shrinkWrap: true,
               physics: NeverScrollableScrollPhysics(),
               itemCount: _leaveRequests.length,
               itemBuilder: (context, index) {
                 final request = _leaveRequests[index];
-                if (request != null) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 5),
-                    child: Card(
-                      margin: EdgeInsets.symmetric(horizontal: 5),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [Color(0xFF69BF6F), Colors.white],
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                          ),
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Card(
+                    margin: EdgeInsets.symmetric(horizontal: 5),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [Color(0xFF69BF6F), Colors.white],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(20.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              SizedBox(height: 20),
-                              Text(
-                                'Leave Type: ${request['leave_type'] ?? ''}',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  color: Colors.black,
-                                ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(20.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SizedBox(height: 20),
+                            Text(
+                              'Leave Type: ${request['leave_type'] ?? ''}',
+                              style: TextStyle(
+                                fontSize: 18,
+                                color: Colors.black,
                               ),
-                              SizedBox(height: 10),
-                              Text(
-                                'Supervisor: ${request['supervisor_name'] ?? ''}',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  color: Colors.black,
-                                ),
+                            ),
+                            SizedBox(height: 10),
+                            Text(
+                              'Supervisor: ${request['supervisor_name'] ?? ''}',
+                              style: TextStyle(
+                                fontSize: 18,
+                                color: Colors.black,
                               ),
-                              SizedBox(height: 10),
-                              Text(
-                                'Start Date: ${request['start_date'] ?? ''}',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  color: Colors.black,
-                                ),
+                            ),
+                            SizedBox(height: 10),
+                            Text(
+                              'Start Date: ${request['start_date'] ?? ''}',
+                              style: TextStyle(
+                                fontSize: 18,
+                                color: Colors.black,
                               ),
-                              SizedBox(height: 10),
-                              Text(
-                                'End Date: ${request['end_date'] ?? ''}',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  color: Colors.black,
-                                ),
+                            ),
+                            SizedBox(height: 10),
+                            Text(
+                              'End Date: ${request['end_date'] ?? ''}',
+                              style: TextStyle(
+                                fontSize: 18,
+                                color: Colors.black,
                               ),
-                              SizedBox(height: 10),
-                              Text(
-                                'Time Off: ${request['time_off'] ?? ''}',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  color: Colors.black,
-                                ),
+                            ),
+                            SizedBox(height: 10),
+                            Text(
+                              'Time Off: ${request['time_off'] ?? ''}',
+                              style: TextStyle(
+                                fontSize: 18,
+                                color: Colors.black,
                               ),
-                            ],
-                          ),
+                            ),
+                            SizedBox(height: 12),
+                            _buildStatusChip(
+                                request['status'] as String? ?? 'Pending'),
+                          ],
                         ),
                       ),
                     ),
-                  );
-                } else {
-                  return SizedBox.shrink();
-                }
+                  ),
+                );
               },
             )
           else
@@ -506,6 +505,38 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  /// A small coloured label showing whether a request is pending,
+  /// accepted or rejected.
+  Widget _buildStatusChip(String status) {
+    if (status.isEmpty) status = 'Pending';
+    final Color color;
+    switch (status.toLowerCase()) {
+      case 'accepted':
+        color = Colors.green.shade700;
+        break;
+      case 'rejected':
+        color = Colors.red.shade700;
+        break;
+      default:
+        color = Colors.orange.shade800;
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        status[0].toUpperCase() + status.substring(1),
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 14,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }
@@ -807,8 +838,16 @@ class _HomePageState extends State<HomePage> {
     String supervisorEmail = _supervisorEmail.trim().toLowerCase();
     if (userId.isEmpty) return false;
 
+    // A shared id links the employee's request to the supervisor's queue
+    // entry, so a decision can update the right request later.
+    final String requestId =
+        '${userId}_${DateTime.now().millisecondsSinceEpoch}';
+
     // Create a new leave request entry
     Map<String, dynamic> newLeaveRequest = {
+      'id': requestId,
+      'status': 'Pending',
+      'created_at': DateTime.now().toIso8601String(),
       'leave_type': _leaveType,
       'start_date': _startDateController.text,
       'end_date': _endDateController.text,
@@ -819,6 +858,8 @@ class _HomePageState extends State<HomePage> {
 
     // Create the matching entry for the supervisor's approval queue
     Map<String, dynamic> newLeaveApproval = {
+      'request_id': requestId,
+      'user_id': userId,
       'leave_type': _leaveType,
       'start_date': _startDateController.text,
       'end_date': _endDateController.text,
@@ -1042,8 +1083,10 @@ class _HomePageState extends State<HomePage> {
           List<dynamic> leaveRequests = userDoc['leave_requests'] ?? [];
           if (mounted) {
             setState(() {
-              _leaveRequests = leaveRequests
-                  .cast<Map<String, dynamic>>(); // Cast to the correct type
+              // arrayUnion appends, so the stored order is oldest first.
+              // Show the newest request at the top.
+              _leaveRequests =
+                  leaveRequests.cast<Map<String, dynamic>>().reversed.toList();
             });
           }
         }
