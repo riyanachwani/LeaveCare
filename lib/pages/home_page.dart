@@ -24,6 +24,7 @@ class _HomePageState extends State<HomePage> {
   DateTime? _endDate;
   final GlobalKey<FormState> _leaveFormKey = GlobalKey<FormState>();
   bool _isSubmitting = false;
+  Future<List<Map<String, dynamic>>>? _approvalsFuture;
   String _updatedPhoneNumber = '';
   String _updatedDepartment = '';
   String userPhone = '';
@@ -43,6 +44,7 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     fetchData();
     _fetchLeaveRequests();
+    _approvalsFuture = _fetchLeaveApprovals();
     _startDateController = TextEditingController();
     _endDateController = TextEditingController();
   }
@@ -168,7 +170,7 @@ class _HomePageState extends State<HomePage> {
           ),
           SizedBox(height: 15),
           FutureBuilder<List<Map<String, dynamic>>>(
-            future: _fetchLeaveApprovals(),
+            future: _approvalsFuture,
             builder: (context, snapshot) {
               if (snapshot.hasError) {
                 return Center(child: Text('Error: ${snapshot.error}'));
@@ -182,8 +184,7 @@ class _HomePageState extends State<HomePage> {
                   itemCount: leaveApprovals.length,
                   itemBuilder: (context, index) {
                     final approval = leaveApprovals[index];
-                    return _buildLeaveApprovalCard(
-                        context, approval, userEmail, index);
+                    return _buildLeaveApprovalCard(context, approval);
                   },
                 );
               }
@@ -194,8 +195,8 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildLeaveApprovalCard(BuildContext context,
-      Map<String, dynamic> approval, String supervisorEmail, int index) {
+  Widget _buildLeaveApprovalCard(
+      BuildContext context, Map<String, dynamic> approval) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Card(
@@ -274,8 +275,7 @@ class _HomePageState extends State<HomePage> {
                         borderRadius: BorderRadius.circular(8),
                         child: InkWell(
                           onTap: () {
-                            _handleLeaveDecision(
-                                context, 'accepted', supervisorEmail, index);
+                            _handleLeaveDecision(context, 'accepted', approval);
                           },
                           child: Container(
                             height: 50,
@@ -299,8 +299,7 @@ class _HomePageState extends State<HomePage> {
                         borderRadius: BorderRadius.circular(8),
                         child: InkWell(
                           onTap: () {
-                            _handleLeaveDecision(
-                                context, 'rejected', supervisorEmail, index);
+                            _handleLeaveDecision(context, 'rejected', approval);
                           },
                           child: Container(
                             height: 50,
@@ -327,34 +326,69 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  void _handleLeaveDecision(BuildContext context, String decision,
-      String supervisorEmail, int index) async {
+  void _reloadApprovals() {
+    setState(() {
+      _approvalsFuture = _fetchLeaveApprovals();
+    });
+  }
+
+  /// Removes the request from the supervisor's queue and records the
+  /// decision on the employee's own copy of the request.
+  Future<void> _handleLeaveDecision(BuildContext context, String decision,
+      Map<String, dynamic> approval) async {
+    final String supervisorEmail =
+        (FirebaseAuth.instance.currentUser?.email ?? '').toLowerCase();
     try {
-      // Fetch the supervisor document
-      DocumentReference supervisorDocRef = FirebaseFirestore.instance
+      // Remove this exact entry rather than whatever sits at a list index,
+      // which could be a different request if the queue changed meanwhile.
+      await FirebaseFirestore.instance
           .collection('supervisor')
-          .doc(supervisorEmail);
-      DocumentSnapshot supervisorDoc = await supervisorDocRef.get();
+          .doc(supervisorEmail)
+          .update({
+        'leave_approvals': FieldValue.arrayRemove([approval])
+      });
 
-      if (supervisorDoc.exists) {
-        // Get the leave_approvals array
-        List<dynamic> leaveApprovals = supervisorDoc['leave_approvals'] ?? [];
-
-        // Remove the element at the specified index
-        leaveApprovals.removeAt(index);
-
-        // Update the leave_approvals array in the document
-        await supervisorDocRef.update({'leave_approvals': leaveApprovals});
-
-        _showDialog(
-            context, 'Leave $decision', 'The leave has been $decision.');
-      } else {
-        _showDialog(context, 'Error', 'Supervisor document does not exist.');
+      String message = 'The leave has been $decision.';
+      final String? userId = approval['user_id'] as String?;
+      final String? requestId = approval['request_id'] as String?;
+      if (userId != null && requestId != null) {
+        try {
+          await _updateRequestStatus(userId, requestId, decision);
+        } catch (e) {
+          print('Error updating the employee\'s request status: $e');
+          message += " The employee's history could not be updated.";
+        }
       }
+
+      if (!mounted) return;
+      _reloadApprovals();
+      _showDialog(this.context, 'Leave $decision', message);
     } catch (e) {
-      _showDialog(context, 'Error',
+      if (!mounted) return;
+      _showDialog(this.context, 'Error',
           'An error occurred while updating the leave status: $e');
     }
+  }
+
+  /// Sets the status of one request in the employee's leave_requests array.
+  Future<void> _updateRequestStatus(
+      String userId, String requestId, String decision) async {
+    final DocumentReference userDocRef =
+        FirebaseFirestore.instance.collection('users').doc(userId);
+    final String status = decision[0].toUpperCase() + decision.substring(1);
+    await FirebaseFirestore.instance.runTransaction((transaction) async {
+      final DocumentSnapshot userDoc = await transaction.get(userDocRef);
+      if (!userDoc.exists) return;
+      final List<dynamic> requests =
+          (userDoc.data() as Map<String, dynamic>)['leave_requests'] ?? [];
+      final List<dynamic> updated = requests.map((request) {
+        if (request is Map && request['id'] == requestId) {
+          return {...request, 'status': status};
+        }
+        return request;
+      }).toList();
+      transaction.update(userDocRef, {'leave_requests': updated});
+    });
   }
 
   void _showDialog(BuildContext context, String title, String content) {
@@ -915,6 +949,8 @@ class _HomePageState extends State<HomePage> {
             setState(() {
               _selectedIndex = index;
             });
+            // Load the latest queue each time the approval tab is opened
+            if (index == 2) _reloadApprovals();
           },
           child: SizedBox(
             height: 50,
