@@ -57,7 +57,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> fetchData() async {
-    fetchUserData((phoneNumber, department) {
+    await fetchUserData((phoneNumber, department) {
       setState(() {
         userPhone = phoneNumber;
         userDept = department;
@@ -118,14 +118,19 @@ class _HomePageState extends State<HomePage> {
           height: 60,
         ),
       ),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            if (_selectedIndex == 0) _buildLeaveRequestForm(context),
-            if (_selectedIndex == 1) _buildLeaveHistory(context),
-            if (_selectedIndex == 2) _buildLeaveApproval(context),
-            if (_selectedIndex == 3) _buildProfileContentCard(context),
-          ],
+      body: RefreshIndicator(
+        onRefresh: _refreshAll,
+        child: SingleChildScrollView(
+          // Always scrollable so pull-to-refresh works on short tabs too
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Column(
+            children: [
+              if (_selectedIndex == 0) _buildLeaveRequestForm(context),
+              if (_selectedIndex == 1) _buildLeaveHistory(context),
+              if (_selectedIndex == 2) _buildLeaveApproval(context),
+              if (_selectedIndex == 3) _buildProfileContentCard(context),
+            ],
+          ),
         ),
       ),
       bottomNavigationBar: ClipRect(
@@ -172,8 +177,15 @@ class _HomePageState extends State<HomePage> {
           FutureBuilder<List<Map<String, dynamic>>>(
             future: _approvalsFuture,
             builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return Center(child: Text('Error: ${snapshot.error}'));
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 40),
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              } else if (snapshot.hasError) {
+                return const Center(
+                    child: Text('Could not load leave approvals. '
+                        'Pull down to try again.'));
               } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
                 return Center(child: Text('No leave approvals found.'));
               } else {
@@ -324,6 +336,19 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
+  }
+
+  /// Reloads the profile, leave history and approval queue.
+  Future<void> _refreshAll() async {
+    final approvals = _fetchLeaveApprovals();
+    setState(() {
+      _approvalsFuture = approvals;
+    });
+    await Future.wait([
+      fetchData(),
+      _fetchLeaveRequests(),
+      approvals,
+    ]);
   }
 
   void _reloadApprovals() {
