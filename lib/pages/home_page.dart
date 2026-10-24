@@ -1071,6 +1071,10 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _showEditDialog(BuildContext context) {
+    // Start from the saved values so a field the user does not touch keeps
+    // its value instead of being saved as an empty string.
+    _updatedPhoneNumber = userPhone == 'Unknown' ? '' : userPhone;
+    _updatedDepartment = userDept == 'Unknown' ? '' : userDept;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -1082,7 +1086,8 @@ class _HomePageState extends State<HomePage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             TextFormField(
-              initialValue: userPhone, // Use initial values from Firestore
+              initialValue: _updatedPhoneNumber,
+              keyboardType: TextInputType.phone,
               decoration: InputDecoration(
                 labelText: 'Phone Number',
                 labelStyle: TextStyle(fontSize: 18), // Increase font size
@@ -1093,7 +1098,7 @@ class _HomePageState extends State<HomePage> {
               },
             ),
             TextFormField(
-              initialValue: userDept, // Use initial values from Firestore
+              initialValue: _updatedDepartment,
               decoration: InputDecoration(
                 labelText: 'Department',
                 labelStyle: TextStyle(fontSize: 18), // Increase font size
@@ -1110,8 +1115,8 @@ class _HomePageState extends State<HomePage> {
           TextButton(
             onPressed: () {
               // Save updated values to Firestore
-              _saveUserData();
               Navigator.pop(context);
+              _saveUserData();
             },
             child: Text(
               'Save',
@@ -1163,15 +1168,29 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  // Function to save updated user data to Firestore
-  void _saveUserData() async {
+  // Saves the edited profile to Firestore and shows the new values
+  Future<void> _saveUserData() async {
     String userId = FirebaseAuth.instance.currentUser?.uid ?? '';
-    if (userId.isNotEmpty) {
-      print(userId);
+    if (userId.isEmpty) return;
+    final String phone = _updatedPhoneNumber.trim();
+    final String department = _updatedDepartment.trim();
+    try {
       await FirebaseFirestore.instance.collection('users').doc(userId).update({
-        'Phone Number': _updatedPhoneNumber,
-        'Department': _updatedDepartment,
+        'Phone Number': phone,
+        'Department': department,
       });
+      if (!mounted) return;
+      setState(() {
+        userPhone = phone;
+        userDept = department;
+      });
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Profile updated.')));
+    } catch (e) {
+      print('Error updating profile: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Could not update your profile. Please try again.')));
     }
   }
 }
