@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:leavecare/utils/routes.dart';
+import 'package:leavecare/utils/auth_errors.dart';
+import 'package:leavecare/utils/validators.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({Key? key}) : super(key: key);
@@ -17,43 +19,20 @@ class _LoginPageState extends State<LoginPage> {
   bool _obscureText = true;
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
-  static Future<User?> login(
-      {required String email,
-      required String password,
-      required BuildContext context}) async {
-    FirebaseAuth auth = FirebaseAuth.instance;
-    try {
-      UserCredential userCredential = await auth.signInWithEmailAndPassword(
-          email: email, password: password);
-      return userCredential.user;
-    } on FirebaseAuthException catch (e) {
-      if (e.code == "user-not-found") {
-        print("No user found for entered email");
-        return null; // Handle user not found gracefully (optional)
-      } else if (e.code == "wrong-password") {
-        print("Incorrect password");
-        return null; // Handle wrong password gracefully (optional)
-      }
-      return null; // Handle other errors (optional)
-    }
-  }
-
   void moveToHome(BuildContext context) async {
-    if (_formKey.currentState!.validate()) {
-      try {
-        User? user = await login(
-            email: _emailController.text,
-            password: _passwordController.text,
-            context: context);
-        if (user != null) {
-          Navigator.of(context).pushReplacementNamed(MyRoutes.homeRoute);
-        } else {
-          _showAlertDialog("Incorrect credentials. Please try again.");
-        }
-      } on FirebaseAuthException catch (e) {
-        print("Error logging in: ${e.code}"); // Log the error for debugging
-        _showAlertDialog("An error occurred. Please try again later.");
-      }
+    if (!_formKey.currentState!.validate()) return;
+    try {
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+          email: _emailController.text.trim(),
+          password: _passwordController.text);
+      if (!mounted) return;
+      Navigator.of(this.context).pushReplacementNamed(MyRoutes.homeRoute);
+    } on FirebaseAuthException catch (e) {
+      print("Error logging in: ${e.code}"); // Log the error for debugging
+      _showAlertDialog(authErrorMessage(e.code));
+    } catch (e) {
+      print("Error logging in: $e");
+      _showAlertDialog(authErrorMessage(''));
     }
   }
 
@@ -161,13 +140,9 @@ class _LoginPageState extends State<LoginPage> {
                                   labelStyle: TextStyle(fontSize: 20),
                                   hintStyle: TextStyle(fontSize: 22),
                                 ),
-                                validator: (value) {
-                                  if (value!.isEmpty) {
-                                    return "Email cannot be Empty";
-                                  } else {
-                                    return null;
-                                  }
-                                },
+                                keyboardType: TextInputType.emailAddress,
+                                autofillHints: const [AutofillHints.email],
+                                validator: (value) => Validators.email(value),
                               ),
                               TextFormField(
                                 controller: _passwordController,
@@ -191,13 +166,9 @@ class _LoginPageState extends State<LoginPage> {
                                     },
                                   ),
                                 ),
-                                validator: (value) {
-                                  if (value!.isEmpty) {
-                                    return "Password cannot be Empty";
-                                  } else {
-                                    return null;
-                                  }
-                                },
+                                autofillHints: const [AutofillHints.password],
+                                validator: (value) =>
+                                    Validators.required(value, 'Password'),
                               ),
                               const SizedBox(height: 30.0),
                               Material(
