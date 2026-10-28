@@ -21,6 +21,23 @@ class Validators {
     return null;
   }
 
+  /// Firebase Auth rejects passwords shorter than 6 characters.
+  static String? password(String? value, {int minLength = 6}) {
+    final requiredError = required(value, 'Password');
+    if (requiredError != null) return requiredError;
+    if (value!.length < minLength) {
+      return 'Password must be at least $minLength characters';
+    }
+    return null;
+  }
+
+  static String? confirmPassword(String? value, String password) {
+    final requiredError = required(value, 'Confirm password');
+    if (requiredError != null) return requiredError;
+    if (value != password) return 'Passwords do not match';
+    return null;
+  }
+
   /// Returns an error when [end] is earlier than [start].
   static String? dateRange(DateTime? start, DateTime? end) {
     if (start != null && end != null && end.isBefore(start)) {

@@ -3,9 +3,10 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:leavecare/utils/routes.dart';
+import 'package:leavecare/utils/auth_errors.dart';
+import 'package:leavecare/utils/validators.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-
 
 class SignupPage extends StatefulWidget {
   const SignupPage({Key? key});
@@ -15,62 +16,51 @@ class SignupPage extends StatefulWidget {
 }
 
 class _SignupPageState extends State<SignupPage> {
+  /// Creates the Firebase account and the user's Firestore document.
+  /// Throws a [FirebaseAuthException] when the account cannot be created.
   static Future<User?> signUp(
-  {required String email,
-  required String password,
-  required BuildContext context}) async {
-  FirebaseAuth auth = FirebaseAuth.instance;
-  try {
-    // Create user account with email and password
-    UserCredential userCredential = await auth.createUserWithEmailAndPassword(
+      {required String email, required String password}) async {
+    UserCredential userCredential =
+        await FirebaseAuth.instance.createUserWithEmailAndPassword(
       email: email,
       password: password,
     );
 
-    // Get the newly created user's ID
-    String userId = userCredential.user!.uid;
-
     // Create a new document in the 'users' collection with the user's ID
-    await FirebaseFirestore.instance.collection('users').doc(userId).set({
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(userCredential.user!.uid)
+        .set({
       'Email': email, // Store user's email
-      'Phone Number':null,
-      'Department':null,
-      // Add more fields as needed
+      'Phone Number': null,
+      'Department': null,
     });
 
     return userCredential.user;
-  } on FirebaseAuthException catch (e) {
-    if (e.code == "email-already-in-use") {
-      print("The email address is already in use.");
-    }
-    print("Error signing up: ${e.code}");
-    return null;
   }
-}
 
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
   bool _obscureText = true;
   final _formKey = GlobalKey<FormState>();
 
   void moveToLogin(BuildContext context) async {
-    if (_formKey.currentState!.validate()) {
-      try {
-        User? user = await signUp(
-          email: _emailController.text,
-          password: _passwordController.text,
-          context: context,
-        );
-        if (user != null) {
-          // The new account is already signed in, so go straight home
-          Navigator.pushReplacementNamed(context, MyRoutes.homeRoute);
-        } else {
-          _showAlertDialog("Sign Up Failed. Please try again.");
-        }
-      } catch (e) {
-        print("Error signing up: $e");
-        _showAlertDialog("An error occurred. Please try again later.");
-      }
+    if (!_formKey.currentState!.validate()) return;
+    try {
+      await signUp(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
+      if (!mounted) return;
+      // The new account is already signed in, so go straight home
+      Navigator.pushReplacementNamed(this.context, MyRoutes.homeRoute);
+    } on FirebaseAuthException catch (e) {
+      print("Error signing up: ${e.code}");
+      _showAlertDialog(authErrorMessage(e.code));
+    } catch (e) {
+      print("Error signing up: $e");
+      _showAlertDialog(authErrorMessage(''));
     }
   }
 
@@ -171,13 +161,9 @@ class _SignupPageState extends State<SignupPage> {
                               labelStyle: TextStyle(fontSize: 20),
                               hintStyle: TextStyle(fontSize: 22),
                             ),
-                            validator: (value) {
-                              if (value!.isEmpty) {
-                                return "Email cannot be Empty";
-                              } else {
-                                return null;
-                              }
-                            },
+                            keyboardType: TextInputType.emailAddress,
+                            autofillHints: const [AutofillHints.email],
+                            validator: (value) => Validators.email(value),
                           ),
                           TextFormField(
                             controller: _passwordController,
@@ -201,13 +187,20 @@ class _SignupPageState extends State<SignupPage> {
                                 },
                               ),
                             ),
-                            validator: (value) {
-                              if (value!.isEmpty) {
-                                return "Password cannot be Empty";
-                              } else {
-                                return null;
-                              }
-                            },
+                            autofillHints: const [AutofillHints.newPassword],
+                            validator: (value) => Validators.password(value),
+                          ),
+                          TextFormField(
+                            controller: _confirmPasswordController,
+                            obscureText: _obscureText,
+                            decoration: const InputDecoration(
+                              hintText: "Re-enter Password",
+                              labelText: "Confirm Password",
+                              labelStyle: TextStyle(fontSize: 20),
+                              hintStyle: TextStyle(fontSize: 22),
+                            ),
+                            validator: (value) => Validators.confirmPassword(
+                                value, _passwordController.text),
                           ),
                           const SizedBox(height: 30.0),
                           Material(
