@@ -64,6 +64,14 @@ class _SignupPageState extends State<SignupPage> {
     }
   }
 
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
+
   void _showAlertDialog(String message) {
     showDialog(
       context: context,
