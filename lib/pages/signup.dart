@@ -43,10 +43,12 @@ class _SignupPageState extends State<SignupPage> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   bool _obscureText = true;
+  bool _isLoading = false;
   final _formKey = GlobalKey<FormState>();
 
   void moveToLogin(BuildContext context) async {
     if (!_formKey.currentState!.validate()) return;
+    setState(() => _isLoading = true);
     try {
       await signUp(
         email: _emailController.text.trim(),
@@ -61,6 +63,8 @@ class _SignupPageState extends State<SignupPage> {
     } catch (e) {
       print("Error signing up: $e");
       _showAlertDialog(authErrorMessage(''));
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -215,20 +219,31 @@ class _SignupPageState extends State<SignupPage> {
                             color: Color(0xFF69BF6F),
                             borderRadius: BorderRadius.circular(8),
                             child: InkWell(
-                              onTap: () => moveToLogin(context),
+                              onTap: _isLoading
+                                  ? null
+                                  : () => moveToLogin(context),
                               child: AnimatedContainer(
                                 duration: const Duration(seconds: 1),
                                 width: 150,
                                 height: 50,
                                 alignment: Alignment.center,
-                                child: const Text(
-                                  "Sign Up",
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 22,
-                                    color: Colors.white,
-                                  ),
-                                ),
+                                child: _isLoading
+                                    ? const SizedBox(
+                                        height: 24,
+                                        width: 24,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Text(
+                                        "Sign Up",
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 22,
+                                          color: Colors.white,
+                                        ),
+                                      ),
                               ),
                             ),
                           )

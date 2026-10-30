@@ -17,10 +17,12 @@ class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscureText = true;
+  bool _isLoading = false;
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   void moveToHome(BuildContext context) async {
     if (!_formKey.currentState!.validate()) return;
+    setState(() => _isLoading = true);
     try {
       await FirebaseAuth.instance.signInWithEmailAndPassword(
           email: _emailController.text.trim(),
@@ -33,6 +35,8 @@ class _LoginPageState extends State<LoginPage> {
     } catch (e) {
       print("Error logging in: $e");
       _showAlertDialog(authErrorMessage(''));
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -182,20 +186,32 @@ class _LoginPageState extends State<LoginPage> {
                                 color: Color(0xFF69BF6F),
                                 borderRadius: BorderRadius.circular(8),
                                 child: InkWell(
-                                  onTap: () => moveToHome(context),
+                                  onTap: _isLoading
+                                      ? null
+                                      : () => moveToHome(context),
                                   child: AnimatedContainer(
                                     duration: const Duration(seconds: 1),
                                     width: 150,
                                     height: 50,
                                     alignment: Alignment.center,
-                                    child: const Text(
-                                      "Login",
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 22, // Increase text size
-                                        color: Colors.white,
-                                      ),
-                                    ),
+                                    child: _isLoading
+                                        ? const SizedBox(
+                                            height: 24,
+                                            width: 24,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2.5,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        : const Text(
+                                            "Login",
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize:
+                                                  22, // Increase text size
+                                              color: Colors.white,
+                                            ),
+                                          ),
                                   ),
                                 ),
                               )
