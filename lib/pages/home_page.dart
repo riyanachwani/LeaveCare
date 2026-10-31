@@ -99,6 +99,28 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  /// Asks before signing out, so a stray tap does not log the user out.
+  Future<void> _confirmLogout() async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text('You will need to log in again to use LeaveCare.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Log out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) await _logout();
+  }
+
   Future<void> _logout() async {
     FirebaseAuth auth = FirebaseAuth.instance;
     await auth.signOut();
@@ -1044,7 +1066,7 @@ class _HomePageState extends State<HomePage> {
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(8),
                         child: InkWell(
-                          onTap: _logout,
+                          onTap: _confirmLogout,
                           child: Container(
                             height: 50,
                             alignment: Alignment.center,
