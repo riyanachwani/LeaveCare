@@ -155,23 +155,24 @@ class _HomePageState extends State<HomePage> {
           ),
         ),
       ),
-      bottomNavigationBar: ClipRect(
-        clipBehavior: Clip.antiAlias,
-        child: Container(
-          color: Color(0xFF69BF6F),
-          height: 75,
-          padding: EdgeInsets.only(left: 10.0, right: 10.0),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildBottomNavBarIcon(CupertinoIcons.house, 0),
-              _buildBottomNavBarIcon(CupertinoIcons.time, 1),
-              _buildBottomNavBarIcon(CupertinoIcons.ticket_fill, 2),
-              _buildBottomNavBarIcon(
-                CupertinoIcons.profile_circled,
-                3,
-              ),
-            ],
+      bottomNavigationBar: Container(
+        color: Color(0xFF69BF6F),
+        // Keep the bar clear of the home indicator on newer phones
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 75,
+            child: Row(
+              children: [
+                _buildBottomNavBarIcon(CupertinoIcons.house, 0,
+                    text: 'Request'),
+                _buildBottomNavBarIcon(CupertinoIcons.time, 1, text: 'History'),
+                _buildBottomNavBarIcon(CupertinoIcons.ticket_fill, 2,
+                    text: 'Approvals'),
+                _buildBottomNavBarIcon(CupertinoIcons.profile_circled, 3,
+                    text: 'Profile'),
+              ],
+            ),
           ),
         ),
       ),
@@ -971,27 +972,17 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Widget _buildBottomNavBarIcon(IconData icon, int index, {String? text}) {
-    return Column(
-      children: [
-        SizedBox(
-          height: 5.0,
-          width: 28,
-          child: _selectedIndex == index
-              ? Container(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.black,
-                      borderRadius: BorderRadius.only(
-                        bottomLeft: Radius.circular(20.0),
-                        bottomRight: Radius.circular(20.0),
-                      ),
-                    ),
-                  ),
-                )
-              : SizedBox.shrink(),
-        ),
-        InkWell(
+  Widget _buildBottomNavBarIcon(IconData icon, int index,
+      {required String text}) {
+    final bool selected = _selectedIndex == index;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: text,
+        excludeSemantics: true,
+        // The whole column is the tap target, not just the small icon.
+        child: InkWell(
           onTap: () {
             setState(() {
               _selectedIndex = index;
@@ -999,15 +990,38 @@ class _HomePageState extends State<HomePage> {
             // Load the latest queue each time the approval tab is opened
             if (index == 2) _reloadApprovals();
           },
-          child: SizedBox(
-            height: 50,
-            child: Icon(
-              icon,
-              size: 24,
-            ),
+          child: Column(
+            children: [
+              SizedBox(
+                height: 5.0,
+                width: 28,
+                child: selected
+                    ? Container(
+                        decoration: BoxDecoration(
+                          color: Colors.black,
+                          borderRadius: BorderRadius.only(
+                            bottomLeft: Radius.circular(20.0),
+                            bottomRight: Radius.circular(20.0),
+                          ),
+                        ),
+                      )
+                    : SizedBox.shrink(),
+              ),
+              SizedBox(height: 10),
+              Icon(icon, size: 24),
+              SizedBox(height: 4),
+              Text(
+                text,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                  color: Colors.black,
+                ),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 
