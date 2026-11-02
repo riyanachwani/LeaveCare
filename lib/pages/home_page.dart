@@ -1025,6 +1025,10 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// Shows 'Not set' for profile fields the user has not filled in yet.
+  String _displayValue(String value) =>
+      value.trim().isEmpty || value == 'Unknown' ? 'Not set' : value;
+
   Widget _buildProfileContentCard(BuildContext context) {
     return Center(
       child: Container(
@@ -1043,34 +1047,25 @@ class _HomePageState extends State<HomePage> {
                   style: TextStyle(fontSize: 18, color: Colors.white),
                 ),
                 SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Phone Number: $userPhone',
-                      style: TextStyle(fontSize: 18, color: Colors.white),
-                    ),
-                    ElevatedButton(
-                      onPressed: () {
-                        _showEditDialog(
-                            context); // Pass context to showEditDialog function
-                      },
-                      child: Text('Edit'),
-                    ),
-                  ],
+                Text(
+                  'Phone Number: ${_displayValue(userPhone)}',
+                  style: TextStyle(fontSize: 18, color: Colors.white),
                 ),
                 SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Department: $userDept',
-                      style: TextStyle(fontSize: 18, color: Colors.white),
-                    ),
-                    SizedBox(width: 20),
-                  ],
+                Text(
+                  'Department: ${_displayValue(userDept)}',
+                  style: TextStyle(fontSize: 18, color: Colors.white),
+                ),
+                SizedBox(height: 20),
+                // Edit covers both phone and department, so it sits below
+                // them instead of squeezing the phone number's row.
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () => _showEditDialog(context),
+                    icon: const Icon(Icons.edit),
+                    label: const Text('Edit Profile'),
+                  ),
                 ),
                 SizedBox(height: 20),
                 Row(
