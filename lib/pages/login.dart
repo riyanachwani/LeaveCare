@@ -30,10 +30,10 @@ class _LoginPageState extends State<LoginPage> {
       if (!mounted) return;
       Navigator.of(this.context).pushReplacementNamed(MyRoutes.homeRoute);
     } on FirebaseAuthException catch (e) {
-      print("Error logging in: ${e.code}"); // Log the error for debugging
+      debugPrint("Error logging in: ${e.code}"); // Log the error for debugging
       _showAlertDialog(authErrorMessage(e.code));
     } catch (e) {
-      print("Error logging in: $e");
+      debugPrint("Error logging in: $e");
       _showAlertDialog(authErrorMessage(''));
     } finally {
       if (mounted) setState(() => _isLoading = false);

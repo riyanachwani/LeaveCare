@@ -58,10 +58,10 @@ class _SignupPageState extends State<SignupPage> {
       // The new account is already signed in, so go straight home
       Navigator.pushReplacementNamed(this.context, MyRoutes.homeRoute);
     } on FirebaseAuthException catch (e) {
-      print("Error signing up: ${e.code}");
+      debugPrint("Error signing up: ${e.code}");
       _showAlertDialog(authErrorMessage(e.code));
     } catch (e) {
-      print("Error signing up: $e");
+      debugPrint("Error signing up: $e");
       _showAlertDialog(authErrorMessage(''));
     } finally {
       if (mounted) setState(() => _isLoading = false);

@@ -403,7 +403,7 @@ class _HomePageState extends State<HomePage> {
         try {
           await _updateRequestStatus(userId, requestId, decision);
         } catch (e) {
-          print('Error updating the employee\'s request status: $e');
+          debugPrint('Error updating the employee\'s request status: $e');
           message += " The employee's history could not be updated.";
         }
       }
@@ -472,13 +472,13 @@ class _HomePageState extends State<HomePage> {
           List<dynamic> leaveApprovals = supervisorDoc['leave_approvals'] ?? [];
           return leaveApprovals.cast<Map<String, dynamic>>();
         } else {
-          print('Supervisor document does not exist');
+          debugPrint('Supervisor document does not exist');
         }
       } catch (e) {
-        print('Error fetching leave approvals: $e');
+        debugPrint('Error fetching leave approvals: $e');
       }
     } else {
-      print('User email is empty');
+      debugPrint('User email is empty');
     }
     return []; // Return an empty list if no data is found
   }
@@ -967,7 +967,7 @@ class _HomePageState extends State<HomePage> {
       }, SetOptions(merge: true));
       return true;
     } catch (e) {
-      print('Error saving leave request: $e');
+      debugPrint('Error saving leave request: $e');
       return false;
     }
   }
@@ -1189,7 +1189,7 @@ class _HomePageState extends State<HomePage> {
         }
       } catch (e) {
         // Handle error here
-        print('Error fetching leave requests: $e');
+        debugPrint('Error fetching leave requests: $e');
         if (mounted) {
           setState(() {
             _leaveRequests = []; // Clear leave requests
@@ -1218,7 +1218,7 @@ class _HomePageState extends State<HomePage> {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Profile updated.')));
     } catch (e) {
-      print('Error updating profile: $e');
+      debugPrint('Error updating profile: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Could not update your profile. Please try again.')));

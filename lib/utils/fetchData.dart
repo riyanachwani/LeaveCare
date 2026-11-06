@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -23,6 +24,6 @@ Future<void> fetchUserData(
       setState(phoneNumber, department);
     }
   } catch (e) {
-    print('Error fetching user data: $e');
+    debugPrint('Error fetching user data: $e');
   }
 }

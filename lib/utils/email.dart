@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// The details of a leave request that go into the email to the supervisor.
@@ -66,6 +67,7 @@ Future<bool> sendLeaveRequestEmail(LeaveEmailDetails details) async {
   if (await canLaunchUrl(emailLaunchUri)) {
     return launchUrl(emailLaunchUri);
   }
-  print("Could not launch email app. Please check your email configuration.");
+  debugPrint(
+      "Could not launch email app. Please check your email configuration.");
   return false;
 }

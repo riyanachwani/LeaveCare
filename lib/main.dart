@@ -8,7 +8,6 @@ import "utils/routes.dart";
 import "widget/themes.dart";
 import 'pages/home_page.dart';
 
-
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
@@ -22,9 +21,9 @@ void main() async {
     } else {
       await Firebase.initializeApp();
     }
-    print("Firebase initialized successfully!");
+    debugPrint("Firebase initialized successfully!");
   } catch (error) {
-    print("Error initializing Firebase: $error");
+    debugPrint("Error initializing Firebase: $error");
   }
   runApp(const MyApp());
 }
