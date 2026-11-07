@@ -10,7 +10,7 @@ import 'package:leavecare/utils/dates.dart';
 import 'package:leavecare/utils/validators.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({Key? key});
+  const HomePage({super.key});
 
   @override
   State<HomePage> createState() => _HomePageState();
