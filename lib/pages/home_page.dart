@@ -5,7 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:leavecare/utils/email.dart';
 import 'package:leavecare/utils/routes.dart';
-import 'package:leavecare/utils/fetchData.dart';
+import 'package:leavecare/utils/fetch_user_data.dart';
 import 'package:leavecare/utils/dates.dart';
 import 'package:leavecare/utils/validators.dart';
 
