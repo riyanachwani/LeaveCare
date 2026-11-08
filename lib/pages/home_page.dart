@@ -156,7 +156,7 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
       bottomNavigationBar: Container(
-        color: Color(0xFF69BF6F),
+        color: const Color(0xFF69BF6F),
         // Keep the bar clear of the home indicator on newer phones
         child: SafeArea(
           top: false,
@@ -181,13 +181,13 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildLeaveApproval(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(15),
+      padding: const EdgeInsets.all(15),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: EdgeInsets.symmetric(vertical: 15, horizontal: 5),
-            child: Text(
+            padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 5),
+            child: const Text(
               'Leave Approval',
               style: TextStyle(
                 color: Color(0xFF69BF6F),
@@ -196,7 +196,7 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ),
-          SizedBox(height: 15),
+          const SizedBox(height: 15),
           FutureBuilder<List<Map<String, dynamic>>>(
             future: _approvalsFuture,
             builder: (context, snapshot) {
@@ -210,12 +210,12 @@ class _HomePageState extends State<HomePage> {
                     child: Text('Could not load leave approvals. '
                         'Pull down to try again.'));
               } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                return Center(child: Text('No leave approvals found.'));
+                return const Center(child: Text('No leave approvals found.'));
               } else {
                 List<Map<String, dynamic>> leaveApprovals = snapshot.data!;
                 return ListView.builder(
                   shrinkWrap: true,
-                  physics: NeverScrollableScrollPhysics(),
+                  physics: const NeverScrollableScrollPhysics(),
                   itemCount: leaveApprovals.length,
                   itemBuilder: (context, index) {
                     final approval = leaveApprovals[index];
@@ -235,12 +235,12 @@ class _HomePageState extends State<HomePage> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Card(
-        margin: EdgeInsets.symmetric(horizontal: 5),
+        margin: const EdgeInsets.symmetric(horizontal: 5),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(15),
         ),
         child: Container(
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             gradient: LinearGradient(
               colors: [Color(0xFF69BF6F), Color(0xFF69BF6F)],
               begin: Alignment.topCenter,
@@ -252,55 +252,55 @@ class _HomePageState extends State<HomePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(height: 20),
+                const SizedBox(height: 20),
                 Text(
                   'Leave Type: ${approval['leave_type'] ?? ''}',
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 18,
                     color: Colors.black,
                   ),
                 ),
-                SizedBox(height: 10),
+                const SizedBox(height: 10),
                 Text(
                   'Start Date: ${approval['start_date'] ?? ''}',
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 18,
                     color: Colors.black,
                   ),
                 ),
-                SizedBox(height: 10),
+                const SizedBox(height: 10),
                 Text(
                   'End Date: ${approval['end_date'] ?? ''}',
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 18,
                     color: Colors.black,
                   ),
                 ),
-                SizedBox(height: 10),
+                const SizedBox(height: 10),
                 Text(
                   'Time Off: ${approval['time_off'] ?? ''}',
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 18,
                     color: Colors.black,
                   ),
                 ),
-                SizedBox(height: 10),
+                const SizedBox(height: 10),
                 Text(
                   'From: ${approval['user_email'] ?? ''}',
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 18,
                     color: Colors.black,
                   ),
                 ),
-                SizedBox(height: 10),
+                const SizedBox(height: 10),
                 Text(
                   'Phone: ${approval['user_phone'] ?? ''}',
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 18,
                     color: Colors.black,
                   ),
                 ),
-                SizedBox(height: 20),
+                const SizedBox(height: 20),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
@@ -315,7 +315,7 @@ class _HomePageState extends State<HomePage> {
                           child: Container(
                             height: 50,
                             alignment: Alignment.center,
-                            child: Text(
+                            child: const Text(
                               "Accept",
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
@@ -327,7 +327,7 @@ class _HomePageState extends State<HomePage> {
                         ),
                       ),
                     ),
-                    SizedBox(width: 10),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Material(
                         color: Colors.white,
@@ -339,7 +339,7 @@ class _HomePageState extends State<HomePage> {
                           child: Container(
                             height: 50,
                             alignment: Alignment.center,
-                            child: Text(
+                            child: const Text(
                               "Reject",
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
@@ -451,7 +451,7 @@ class _HomePageState extends State<HomePage> {
               onPressed: () {
                 Navigator.of(context).pop();
               },
-              child: Text('OK'),
+              child: const Text('OK'),
             ),
           ],
         );
@@ -485,13 +485,13 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildLeaveHistory(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(15),
+      padding: const EdgeInsets.all(15),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: EdgeInsets.symmetric(vertical: 15, horizontal: 5),
-            child: Text(
+            padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 5),
+            child: const Text(
               'Leave History',
               style: TextStyle(
                 color: Color(0xFF69BF6F),
@@ -500,23 +500,23 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ),
-          SizedBox(height: 15),
+          const SizedBox(height: 15),
           if (_leaveRequests.isNotEmpty)
             ListView.builder(
               shrinkWrap: true,
-              physics: NeverScrollableScrollPhysics(),
+              physics: const NeverScrollableScrollPhysics(),
               itemCount: _leaveRequests.length,
               itemBuilder: (context, index) {
                 final request = _leaveRequests[index];
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 5),
                   child: Card(
-                    margin: EdgeInsets.symmetric(horizontal: 5),
+                    margin: const EdgeInsets.symmetric(horizontal: 5),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(15),
                     ),
                     child: Container(
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         gradient: LinearGradient(
                           colors: [Color(0xFF69BF6F), Colors.white],
                           begin: Alignment.topCenter,
@@ -528,47 +528,47 @@ class _HomePageState extends State<HomePage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            SizedBox(height: 20),
+                            const SizedBox(height: 20),
                             Text(
                               'Leave Type: ${request['leave_type'] ?? ''}',
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 18,
                                 color: Colors.black,
                               ),
                             ),
-                            SizedBox(height: 10),
+                            const SizedBox(height: 10),
                             Text(
                               'Supervisor: ${request['supervisor_name'] ?? ''}',
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 18,
                                 color: Colors.black,
                               ),
                             ),
-                            SizedBox(height: 10),
+                            const SizedBox(height: 10),
                             Text(
                               'Start Date: ${request['start_date'] ?? ''}',
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 18,
                                 color: Colors.black,
                               ),
                             ),
-                            SizedBox(height: 10),
+                            const SizedBox(height: 10),
                             Text(
                               'End Date: ${request['end_date'] ?? ''}',
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 18,
                                 color: Colors.black,
                               ),
                             ),
-                            SizedBox(height: 10),
+                            const SizedBox(height: 10),
                             Text(
                               'Time Off: ${request['time_off'] ?? ''}',
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 18,
                                 color: Colors.black,
                               ),
                             ),
-                            SizedBox(height: 12),
+                            const SizedBox(height: 12),
                             _buildStatusChip(
                                 request['status'] as String? ?? 'Pending'),
                           ],
@@ -580,7 +580,7 @@ class _HomePageState extends State<HomePage> {
               },
             )
           else
-            Center(
+            const Center(
               child: Text(
                 'No leave requests found.',
                 style: TextStyle(fontSize: 18, color: Colors.black),
@@ -626,13 +626,13 @@ class _HomePageState extends State<HomePage> {
   Widget _buildLeaveRequestForm(BuildContext context) {
     return Card(
       elevation: 5,
-      margin: EdgeInsets.all(15),
+      margin: const EdgeInsets.all(15),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(15),
       ),
       child: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
+          gradient: const LinearGradient(
             colors: [Color(0xFF69BF6F), Colors.white],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
@@ -646,7 +646,7 @@ class _HomePageState extends State<HomePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'Leave Request Form',
                   style: TextStyle(
                     color: Colors.white,
@@ -654,33 +654,33 @@ class _HomePageState extends State<HomePage> {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                SizedBox(height: 15),
+                const SizedBox(height: 15),
                 Text(
                   'Email: $userEmail',
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 18,
                     color: Colors.white,
                   ),
                 ),
-                SizedBox(height: 15),
+                const SizedBox(height: 15),
                 Text(
                   'Phone: $userPhone',
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 18,
                     color: Colors.white,
                   ),
                 ),
-                SizedBox(height: 15),
+                const SizedBox(height: 15),
                 Text(
                   'Department: $userDept',
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 18,
                     color: Colors.white,
                   ),
                 ),
-                SizedBox(height: 15),
+                const SizedBox(height: 15),
                 DropdownButtonFormField<String>(
-                  decoration: InputDecoration(
+                  decoration: const InputDecoration(
                     labelText: 'Leave Type',
                     labelStyle: TextStyle(
                       color: Color(0xFF1f3921),
@@ -699,7 +699,8 @@ class _HomePageState extends State<HomePage> {
                       value: value,
                       child: Text(
                         value,
-                        style: TextStyle(color: Colors.black, fontSize: 18),
+                        style:
+                            const TextStyle(color: Colors.black, fontSize: 18),
                       ),
                     );
                   }).toList(),
@@ -709,7 +710,7 @@ class _HomePageState extends State<HomePage> {
                   validator: (value) =>
                       Validators.required(value, 'Leave type'),
                 ),
-                SizedBox(height: 15),
+                const SizedBox(height: 15),
                 Row(
                   children: [
                     Expanded(
@@ -721,7 +722,7 @@ class _HomePageState extends State<HomePage> {
                         },
                         validator: (value) =>
                             Validators.required(value, 'Start date'),
-                        decoration: InputDecoration(
+                        decoration: const InputDecoration(
                           labelText: 'Start Date',
                           labelStyle: TextStyle(color: Color(0xFF1f3921)),
                           focusedBorder: OutlineInputBorder(
@@ -733,7 +734,7 @@ class _HomePageState extends State<HomePage> {
                         ),
                       ),
                     ),
-                    SizedBox(width: 20),
+                    const SizedBox(width: 20),
                     Expanded(
                       child: TextFormField(
                         controller: _endDateController,
@@ -744,7 +745,7 @@ class _HomePageState extends State<HomePage> {
                         validator: (value) =>
                             Validators.required(value, 'End date') ??
                             Validators.dateRange(_startDate, _endDate),
-                        decoration: InputDecoration(
+                        decoration: const InputDecoration(
                           labelText: 'End Date',
                           labelStyle: TextStyle(color: Color(0xFF1f3921)),
                           focusedBorder: OutlineInputBorder(
@@ -758,9 +759,9 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ],
                 ),
-                SizedBox(height: 15),
+                const SizedBox(height: 15),
                 DropdownButtonFormField<String>(
-                  decoration: InputDecoration(
+                  decoration: const InputDecoration(
                     labelText: 'Time Off',
                     labelStyle: TextStyle(color: Color(0xFF1f3921)),
                     focusedBorder: OutlineInputBorder(
@@ -780,7 +781,8 @@ class _HomePageState extends State<HomePage> {
                       value: value,
                       child: Text(
                         value,
-                        style: TextStyle(color: Colors.black, fontSize: 18),
+                        style:
+                            const TextStyle(color: Colors.black, fontSize: 18),
                       ),
                     );
                   }).toList(),
@@ -789,9 +791,9 @@ class _HomePageState extends State<HomePage> {
                   },
                   validator: (value) => Validators.required(value, 'Time off'),
                 ),
-                SizedBox(height: 15),
+                const SizedBox(height: 15),
                 TextFormField(
-                  decoration: InputDecoration(
+                  decoration: const InputDecoration(
                     labelText: 'Supervisor Name',
                     labelStyle: TextStyle(color: Color(0xFF1f3921)),
                     focusedBorder: OutlineInputBorder(
@@ -807,9 +809,9 @@ class _HomePageState extends State<HomePage> {
                   validator: (value) =>
                       Validators.required(value, 'Supervisor name'),
                 ),
-                SizedBox(height: 15),
+                const SizedBox(height: 15),
                 TextFormField(
-                  decoration: InputDecoration(
+                  decoration: const InputDecoration(
                     labelText: 'Supervisor Email',
                     labelStyle: TextStyle(color: Color(0xFF1f3921)),
                     focusedBorder: OutlineInputBorder(
@@ -826,9 +828,9 @@ class _HomePageState extends State<HomePage> {
                   validator: (value) =>
                       Validators.email(value, fieldName: 'Supervisor email'),
                 ),
-                SizedBox(height: 15),
+                const SizedBox(height: 15),
                 Material(
-                  color: Color(0xFF69BF6F),
+                  color: const Color(0xFF69BF6F),
                   borderRadius: BorderRadius.circular(8),
                   child: InkWell(
                     onTap: _isSubmitting ? null : _submitLeaveRequest,
@@ -844,7 +846,7 @@ class _HomePageState extends State<HomePage> {
                                 color: Colors.white,
                               ),
                             )
-                          : Text(
+                          : const Text(
                               "Send Email",
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
@@ -997,7 +999,7 @@ class _HomePageState extends State<HomePage> {
                 width: 28,
                 child: selected
                     ? Container(
-                        decoration: BoxDecoration(
+                        decoration: const BoxDecoration(
                           color: Colors.black,
                           borderRadius: BorderRadius.only(
                             bottomLeft: Radius.circular(20.0),
@@ -1005,11 +1007,11 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                       )
-                    : SizedBox.shrink(),
+                    : const SizedBox.shrink(),
               ),
-              SizedBox(height: 10),
+              const SizedBox(height: 10),
               Icon(icon, size: 24),
-              SizedBox(height: 4),
+              const SizedBox(height: 4),
               Text(
                 text,
                 style: TextStyle(
@@ -1033,30 +1035,30 @@ class _HomePageState extends State<HomePage> {
     return Center(
       child: Container(
         child: Card(
-          color: Color(0xFF69BF6F),
+          color: const Color(0xFF69BF6F),
           elevation: 5,
-          margin: EdgeInsets.all(20),
+          margin: const EdgeInsets.all(20),
           child: Padding(
-            padding: EdgeInsets.all(20),
+            padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(height: 20),
+                const SizedBox(height: 20),
                 Text(
                   'Email: $userEmail',
-                  style: TextStyle(fontSize: 18, color: Colors.white),
+                  style: const TextStyle(fontSize: 18, color: Colors.white),
                 ),
-                SizedBox(height: 20),
+                const SizedBox(height: 20),
                 Text(
                   'Phone Number: ${_displayValue(userPhone)}',
-                  style: TextStyle(fontSize: 18, color: Colors.white),
+                  style: const TextStyle(fontSize: 18, color: Colors.white),
                 ),
-                SizedBox(height: 10),
+                const SizedBox(height: 10),
                 Text(
                   'Department: ${_displayValue(userDept)}',
-                  style: TextStyle(fontSize: 18, color: Colors.white),
+                  style: const TextStyle(fontSize: 18, color: Colors.white),
                 ),
-                SizedBox(height: 20),
+                const SizedBox(height: 20),
                 // Edit covers both phone and department, so it sits below
                 // them instead of squeezing the phone number's row.
                 SizedBox(
@@ -1067,7 +1069,7 @@ class _HomePageState extends State<HomePage> {
                     label: const Text('Edit Profile'),
                   ),
                 ),
-                SizedBox(height: 20),
+                const SizedBox(height: 20),
                 Row(
                   children: [
                     Expanded(
@@ -1079,7 +1081,7 @@ class _HomePageState extends State<HomePage> {
                           child: Container(
                             height: 50,
                             alignment: Alignment.center,
-                            child: Text(
+                            child: const Text(
                               "Logout",
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
@@ -1109,7 +1111,7 @@ class _HomePageState extends State<HomePage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(
+        title: const Text(
           'Edit Profile',
           style: TextStyle(fontSize: 20), // Increase font size
         ),
@@ -1119,22 +1121,22 @@ class _HomePageState extends State<HomePage> {
             TextFormField(
               initialValue: _updatedPhoneNumber,
               keyboardType: TextInputType.phone,
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 labelText: 'Phone Number',
                 labelStyle: TextStyle(fontSize: 18), // Increase font size
               ),
-              style: TextStyle(fontSize: 18), // Increase font size
+              style: const TextStyle(fontSize: 18), // Increase font size
               onChanged: (value) {
                 _updatedPhoneNumber = value;
               },
             ),
             TextFormField(
               initialValue: _updatedDepartment,
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 labelText: 'Department',
                 labelStyle: TextStyle(fontSize: 18), // Increase font size
               ),
-              style: TextStyle(fontSize: 18), // Increase font size
+              style: const TextStyle(fontSize: 18), // Increase font size
               onChanged: (value) {
                 // Update the department when the user types
                 _updatedDepartment = value;
@@ -1149,7 +1151,7 @@ class _HomePageState extends State<HomePage> {
               Navigator.pop(context);
               _saveUserData();
             },
-            child: Text(
+            child: const Text(
               'Save',
               style: TextStyle(fontSize: 18), // Increase font size
             ),
@@ -1158,7 +1160,7 @@ class _HomePageState extends State<HomePage> {
             onPressed: () {
               Navigator.pop(context);
             },
-            child: Text(
+            child: const Text(
               'Cancel',
               style: TextStyle(fontSize: 18), // Increase font size
             ),

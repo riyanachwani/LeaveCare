@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 class MyTheme {
   static ThemeData lightTheme(BuildContext context) => ThemeData(
-        primaryColor: Color(0xFF69BF6F),
+        primaryColor: const Color(0xFF69BF6F),
         fontFamily: GoogleFonts.lato().fontFamily,
         appBarTheme: const AppBarTheme(
           color: Colors.white,

@@ -81,7 +81,7 @@ class _SignupPageState extends State<SignupPage> {
         title: const Text("Sign Up Failed"),
         content: Text(
           message,
-          style: TextStyle(fontSize: 16),
+          style: const TextStyle(fontSize: 16),
         ),
         actions: [
           TextButton(
@@ -145,7 +145,7 @@ class _SignupPageState extends State<SignupPage> {
                               // Navigate to login page when clicked
                               Navigator.pushNamed(context, MyRoutes.loginRoute);
                             },
-                            child: Text(
+                            child: const Text(
                               "Already Signed Up? Login",
                               style: TextStyle(
                                 fontSize: 18,
@@ -181,8 +181,8 @@ class _SignupPageState extends State<SignupPage> {
                             decoration: InputDecoration(
                               hintText: "Enter Password",
                               labelText: "Password",
-                              labelStyle: TextStyle(fontSize: 20),
-                              hintStyle: TextStyle(fontSize: 22),
+                              labelStyle: const TextStyle(fontSize: 20),
+                              hintStyle: const TextStyle(fontSize: 22),
                               suffixIcon: IconButton(
                                 icon: Icon(
                                   _obscureText
@@ -214,7 +214,7 @@ class _SignupPageState extends State<SignupPage> {
                           ),
                           const SizedBox(height: 30.0),
                           Material(
-                            color: Color(0xFF69BF6F),
+                            color: const Color(0xFF69BF6F),
                             borderRadius: BorderRadius.circular(8),
                             child: InkWell(
                               onTap: _isLoading
