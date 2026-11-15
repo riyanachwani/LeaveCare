@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:leavecare/utils/routes.dart';
 import 'package:leavecare/utils/auth_errors.dart';
 import 'package:leavecare/utils/validators.dart';
+import 'package:leavecare/widget/auth_layout.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -67,164 +67,57 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      resizeToAvoidBottomInset: true, // Adjust to avoid bottom overflow issues
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        centerTitle: true,
-        title: SvgPicture.asset(
-          "assets/images/completelogo.svg",
-          width: 300,
-          height: 60,
+    return Form(
+      key: _formKey,
+      child: AuthLayout(
+        illustration: 'assets/images/login.svg',
+        title: 'Welcome back',
+        subtitle: 'Log in to request leave and check on your team.',
+        footer: AuthFooterLink(
+          question: 'New to LeaveCare?',
+          action: 'Create an account',
+          onTap: () => Navigator.pushNamed(context, MyRoutes.signupRoute),
         ),
-      ),
-      body: Material(
-        color: Colors.white,
-        child: SingleChildScrollView(
-          child: Form(
-            key: _formKey,
-            child: Stack(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 65.0),
-                  child: Container(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Center(
-                          child: SvgPicture.asset(
-                            "assets/images/login.svg",
-                            fit: BoxFit.cover,
-                            height: 340,
-                          ),
-                        ),
-                        const SizedBox(
-                          height: 30,
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 30),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                "Log in",
-                                style: TextStyle(
-                                  fontSize: 35,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(
-                                height: 10,
-                              ), // Add some space between widgets
-                              GestureDetector(
-                                onTap: () {
-                                  // Navigate to login page when clicked
-                                  Navigator.pushNamed(
-                                      context, MyRoutes.signupRoute);
-                                },
-                                child: const Text(
-                                  "Create a new account",
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    color: Color(
-                                        0xFF417141), // Use the color code you provided
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 5.0),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                              vertical: 16, horizontal: 32),
-                          child: Column(
-                            children: [
-                              TextFormField(
-                                controller: _emailController,
-                                decoration: const InputDecoration(
-                                  hintText: "Enter Email",
-                                  labelText: "Email",
-                                  labelStyle: TextStyle(fontSize: 20),
-                                  hintStyle: TextStyle(fontSize: 22),
-                                ),
-                                keyboardType: TextInputType.emailAddress,
-                                autofillHints: const [AutofillHints.email],
-                                validator: (value) => Validators.email(value),
-                              ),
-                              TextFormField(
-                                controller: _passwordController,
-                                obscureText: _obscureText,
-                                decoration: InputDecoration(
-                                  hintText: "Enter Password",
-                                  labelText: "Password",
-                                  labelStyle: const TextStyle(fontSize: 20),
-                                  hintStyle: const TextStyle(fontSize: 22),
-                                  suffixIcon: IconButton(
-                                    icon: Icon(
-                                      _obscureText
-                                          ? Icons.visibility_off
-                                          : Icons.visibility,
-                                      color: Colors.grey,
-                                    ),
-                                    onPressed: () {
-                                      setState(() {
-                                        _obscureText = !_obscureText;
-                                      });
-                                    },
-                                  ),
-                                ),
-                                autofillHints: const [AutofillHints.password],
-                                validator: (value) =>
-                                    Validators.required(value, 'Password'),
-                              ),
-                              const SizedBox(height: 30.0),
-                              Material(
-                                color: const Color(0xFF69BF6F),
-                                borderRadius: BorderRadius.circular(8),
-                                child: InkWell(
-                                  onTap: _isLoading
-                                      ? null
-                                      : () => moveToHome(context),
-                                  child: AnimatedContainer(
-                                    duration: const Duration(seconds: 1),
-                                    width: 150,
-                                    height: 50,
-                                    alignment: Alignment.center,
-                                    child: _isLoading
-                                        ? const SizedBox(
-                                            height: 24,
-                                            width: 24,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2.5,
-                                              color: Colors.white,
-                                            ),
-                                          )
-                                        : const Text(
-                                            "Login",
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize:
-                                                  22, // Increase text size
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                  ),
-                                ),
-                              )
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+        children: [
+          TextFormField(
+            controller: _emailController,
+            decoration: const InputDecoration(
+              labelText: 'Work email',
+              hintText: 'you@company.com',
+              prefixIcon: Icon(Icons.mail_outline_rounded),
             ),
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.email],
+            validator: (value) => Validators.email(value),
           ),
-        ),
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _passwordController,
+            obscureText: _obscureText,
+            decoration: InputDecoration(
+              labelText: 'Password',
+              prefixIcon: const Icon(Icons.lock_outline_rounded),
+              suffixIcon: IconButton(
+                tooltip: _obscureText ? 'Show password' : 'Hide password',
+                icon: Icon(_obscureText
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined),
+                onPressed: () => setState(() => _obscureText = !_obscureText),
+              ),
+            ),
+            autofillHints: const [AutofillHints.password],
+            onFieldSubmitted: (_) => moveToHome(context),
+            validator: (value) => Validators.required(value, 'Password'),
+          ),
+          const SizedBox(height: 28),
+          LoadingButton(
+            label: 'Log in',
+            icon: Icons.arrow_forward_rounded,
+            isLoading: _isLoading,
+            onPressed: () => moveToHome(context),
+          ),
+        ],
       ),
     );
   }
