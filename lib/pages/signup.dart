@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:leavecare/utils/routes.dart';
 import 'package:leavecare/utils/auth_errors.dart';
 import 'package:leavecare/utils/validators.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:leavecare/widget/auth_layout.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class SignupPage extends StatefulWidget {
@@ -95,165 +95,71 @@ class _SignupPageState extends State<SignupPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      resizeToAvoidBottomInset: true,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        centerTitle: true,
-        title: SvgPicture.asset(
-          "assets/images/completelogo.svg",
-          width: 300,
-          height: 60,
+    return Form(
+      key: _formKey,
+      child: AuthLayout(
+        illustration: 'assets/images/signup.svg',
+        title: 'Create your account',
+        subtitle: 'Set up LeaveCare in under a minute.',
+        footer: AuthFooterLink(
+          question: 'Already have an account?',
+          action: 'Log in',
+          onTap: () =>
+              Navigator.pushReplacementNamed(context, MyRoutes.loginRoute),
         ),
-      ),
-      body: Material(
-        color: Colors.white,
-        child: SingleChildScrollView(
-          child: Form(
-            key: _formKey,
-            child: Stack(
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: SvgPicture.asset(
-                        "assets/images/signup.svg",
-                        fit: BoxFit.cover,
-                        width: 500,
-                        height: 420,
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 30),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            "Sign Up",
-                            style: TextStyle(
-                              fontSize: 35,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(
-                            height: 10,
-                          ), // Add some space between widgets
-                          GestureDetector(
-                            onTap: () {
-                              // Navigate to login page when clicked
-                              Navigator.pushNamed(context, MyRoutes.loginRoute);
-                            },
-                            child: const Text(
-                              "Already Signed Up? Login",
-                              style: TextStyle(
-                                fontSize: 18,
-                                color: Color(
-                                    0xFF417141), // Use the color code you provided
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                          vertical: 16, horizontal: 32),
-                      child: Column(
-                        children: [
-                          TextFormField(
-                            controller: _emailController,
-                            decoration: const InputDecoration(
-                              hintText: "Enter Email",
-                              labelText: "Email",
-                              labelStyle: TextStyle(fontSize: 20),
-                              hintStyle: TextStyle(fontSize: 22),
-                            ),
-                            keyboardType: TextInputType.emailAddress,
-                            autofillHints: const [AutofillHints.email],
-                            validator: (value) => Validators.email(value),
-                          ),
-                          TextFormField(
-                            controller: _passwordController,
-                            obscureText: _obscureText,
-                            decoration: InputDecoration(
-                              hintText: "Enter Password",
-                              labelText: "Password",
-                              labelStyle: const TextStyle(fontSize: 20),
-                              hintStyle: const TextStyle(fontSize: 22),
-                              suffixIcon: IconButton(
-                                icon: Icon(
-                                  _obscureText
-                                      ? Icons.visibility_off
-                                      : Icons.visibility,
-                                  color: Colors.grey,
-                                ),
-                                onPressed: () {
-                                  setState(() {
-                                    _obscureText = !_obscureText;
-                                  });
-                                },
-                              ),
-                            ),
-                            autofillHints: const [AutofillHints.newPassword],
-                            validator: (value) => Validators.password(value),
-                          ),
-                          TextFormField(
-                            controller: _confirmPasswordController,
-                            obscureText: _obscureText,
-                            decoration: const InputDecoration(
-                              hintText: "Re-enter Password",
-                              labelText: "Confirm Password",
-                              labelStyle: TextStyle(fontSize: 20),
-                              hintStyle: TextStyle(fontSize: 22),
-                            ),
-                            validator: (value) => Validators.confirmPassword(
-                                value, _passwordController.text),
-                          ),
-                          const SizedBox(height: 30.0),
-                          Material(
-                            color: const Color(0xFF69BF6F),
-                            borderRadius: BorderRadius.circular(8),
-                            child: InkWell(
-                              onTap: _isLoading
-                                  ? null
-                                  : () => moveToLogin(context),
-                              child: AnimatedContainer(
-                                duration: const Duration(seconds: 1),
-                                width: 150,
-                                height: 50,
-                                alignment: Alignment.center,
-                                child: _isLoading
-                                    ? const SizedBox(
-                                        height: 24,
-                                        width: 24,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2.5,
-                                          color: Colors.white,
-                                        ),
-                                      )
-                                    : const Text(
-                                        "Sign Up",
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 22,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                              ),
-                            ),
-                          )
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+        children: [
+          TextFormField(
+            controller: _emailController,
+            decoration: const InputDecoration(
+              labelText: 'Work email',
+              hintText: 'you@company.com',
+              prefixIcon: Icon(Icons.mail_outline_rounded),
             ),
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.email],
+            validator: (value) => Validators.email(value),
           ),
-        ),
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _passwordController,
+            obscureText: _obscureText,
+            decoration: InputDecoration(
+              labelText: 'Password',
+              helperText: 'At least 6 characters',
+              prefixIcon: const Icon(Icons.lock_outline_rounded),
+              suffixIcon: IconButton(
+                tooltip: _obscureText ? 'Show password' : 'Hide password',
+                icon: Icon(_obscureText
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined),
+                onPressed: () => setState(() => _obscureText = !_obscureText),
+              ),
+            ),
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.newPassword],
+            validator: (value) => Validators.password(value),
+          ),
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _confirmPasswordController,
+            obscureText: _obscureText,
+            decoration: const InputDecoration(
+              labelText: 'Confirm password',
+              prefixIcon: Icon(Icons.verified_user_outlined),
+            ),
+            onFieldSubmitted: (_) => moveToLogin(context),
+            validator: (value) =>
+                Validators.confirmPassword(value, _passwordController.text),
+          ),
+          const SizedBox(height: 28),
+          LoadingButton(
+            label: 'Create account',
+            icon: Icons.arrow_forward_rounded,
+            isLoading: _isLoading,
+            onPressed: () => moveToLogin(context),
+          ),
+        ],
       ),
     );
   }
