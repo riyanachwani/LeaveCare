@@ -1,13 +1,13 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:leavecare/utils/email.dart';
 import 'package:leavecare/utils/routes.dart';
 import 'package:leavecare/utils/fetch_user_data.dart';
 import 'package:leavecare/utils/dates.dart';
+import 'package:leavecare/utils/names.dart';
 import 'package:leavecare/utils/validators.dart';
+import 'package:leavecare/widget/app_colors.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -25,6 +25,7 @@ class _HomePageState extends State<HomePage> {
   final GlobalKey<FormState> _leaveFormKey = GlobalKey<FormState>();
   bool _isSubmitting = false;
   Future<List<Map<String, dynamic>>>? _approvalsFuture;
+  int _approvalCount = 0;
   String _updatedPhoneNumber = '';
   String _updatedDepartment = '';
   String userPhone = '';
@@ -44,7 +45,7 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     fetchData();
     _fetchLeaveRequests();
-    _approvalsFuture = _fetchLeaveApprovals();
+    _loadApprovals();
     _startDateController = TextEditingController();
     _endDateController = TextEditingController();
   }
@@ -128,18 +129,115 @@ class _HomePageState extends State<HomePage> {
     Navigator.of(context).pushReplacementNamed(MyRoutes.loginRoute);
   }
 
+  static const _tabSubtitles = [
+    'Plan some time off',
+    'Your requests so far',
+    'Requests waiting for you',
+    'Your details',
+  ];
+
+  void _selectTab(int index) {
+    setState(() => _selectedIndex = index);
+    // Load the latest queue each time the approval tab is opened
+    if (index == 2) _reloadApprovals();
+  }
+
+  PreferredSizeWidget _buildHeader(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final name = firstNameFromEmail(userEmail);
+    return AppBar(
+      toolbarHeight: 84,
+      titleSpacing: 20,
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            name.isEmpty ? 'Hello' : 'Hi, $name',
+            style: textTheme.headlineSmall
+                ?.copyWith(color: AppColors.evergreenDark),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            _tabSubtitles[_selectedIndex],
+            style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+          ),
+        ],
+      ),
+      actions: [
+        Padding(
+          padding: const EdgeInsets.only(right: 20),
+          child: Semantics(
+            button: true,
+            label: 'Open profile',
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => _selectTab(3),
+              child: CircleAvatar(
+                radius: 22,
+                backgroundColor: AppColors.evergreen,
+                foregroundColor: Colors.white,
+                child: Text(
+                  initialsFromEmail(userEmail),
+                  style: textTheme.titleMedium?.copyWith(color: Colors.white),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildNavigationBar() {
+    return Container(
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.line)),
+      ),
+      child: NavigationBar(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: _selectTab,
+        destinations: [
+          const NavigationDestination(
+            icon: Icon(Icons.edit_calendar_outlined),
+            selectedIcon: Icon(Icons.edit_calendar_rounded),
+            label: 'Request',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.history_rounded),
+            selectedIcon: Icon(Icons.history_rounded),
+            label: 'History',
+          ),
+          NavigationDestination(
+            icon: Badge(
+              isLabelVisible: _approvalCount > 0,
+              label: Text('$_approvalCount'),
+              backgroundColor: AppColors.apricot,
+              textColor: Colors.white,
+              child: const Icon(Icons.fact_check_outlined),
+            ),
+            selectedIcon: Badge(
+              isLabelVisible: _approvalCount > 0,
+              label: Text('$_approvalCount'),
+              backgroundColor: AppColors.apricot,
+              textColor: Colors.white,
+              child: const Icon(Icons.fact_check_rounded),
+            ),
+            label: 'Approvals',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon: Icon(Icons.person_rounded),
+            label: 'Profile',
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        centerTitle: true,
-        title: SvgPicture.asset(
-          "assets/images/completelogo.svg",
-          width: 300,
-          height: 60,
-        ),
-      ),
+      appBar: _buildHeader(context),
       body: RefreshIndicator(
         onRefresh: _refreshAll,
         child: SingleChildScrollView(
@@ -155,27 +253,7 @@ class _HomePageState extends State<HomePage> {
           ),
         ),
       ),
-      bottomNavigationBar: Container(
-        color: const Color(0xFF69BF6F),
-        // Keep the bar clear of the home indicator on newer phones
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 75,
-            child: Row(
-              children: [
-                _buildBottomNavBarIcon(CupertinoIcons.house, 0,
-                    text: 'Request'),
-                _buildBottomNavBarIcon(CupertinoIcons.time, 1, text: 'History'),
-                _buildBottomNavBarIcon(CupertinoIcons.ticket_fill, 2,
-                    text: 'Approvals'),
-                _buildBottomNavBarIcon(CupertinoIcons.profile_circled, 3,
-                    text: 'Profile'),
-              ],
-            ),
-          ),
-        ),
-      ),
+      bottomNavigationBar: _buildNavigationBar(),
     );
   }
 
@@ -363,20 +441,27 @@ class _HomePageState extends State<HomePage> {
 
   /// Reloads the profile, leave history and approval queue.
   Future<void> _refreshAll() async {
-    final approvals = _fetchLeaveApprovals();
-    setState(() {
-      _approvalsFuture = approvals;
-    });
     await Future.wait([
       fetchData(),
       _fetchLeaveRequests(),
-      approvals,
+      _loadApprovals(),
     ]);
+  }
+
+  /// Starts loading the approval queue and keeps the count shown on the
+  /// Approvals tab's badge in step with it.
+  Future<List<Map<String, dynamic>>> _loadApprovals() {
+    final approvals = _fetchLeaveApprovals();
+    _approvalsFuture = approvals;
+    approvals.then((list) {
+      if (mounted) setState(() => _approvalCount = list.length);
+    }).catchError((_) {});
+    return approvals;
   }
 
   void _reloadApprovals() {
     setState(() {
-      _approvalsFuture = _fetchLeaveApprovals();
+      _loadApprovals();
     });
   }
 
@@ -972,59 +1057,6 @@ class _HomePageState extends State<HomePage> {
       debugPrint('Error saving leave request: $e');
       return false;
     }
-  }
-
-  Widget _buildBottomNavBarIcon(IconData icon, int index,
-      {required String text}) {
-    final bool selected = _selectedIndex == index;
-    return Expanded(
-      child: Semantics(
-        button: true,
-        selected: selected,
-        label: text,
-        excludeSemantics: true,
-        // The whole column is the tap target, not just the small icon.
-        child: InkWell(
-          onTap: () {
-            setState(() {
-              _selectedIndex = index;
-            });
-            // Load the latest queue each time the approval tab is opened
-            if (index == 2) _reloadApprovals();
-          },
-          child: Column(
-            children: [
-              SizedBox(
-                height: 5.0,
-                width: 28,
-                child: selected
-                    ? Container(
-                        decoration: const BoxDecoration(
-                          color: Colors.black,
-                          borderRadius: BorderRadius.only(
-                            bottomLeft: Radius.circular(20.0),
-                            bottomRight: Radius.circular(20.0),
-                          ),
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-              const SizedBox(height: 10),
-              Icon(icon, size: 24),
-              const SizedBox(height: 4),
-              Text(
-                text,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-                  color: Colors.black,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   /// Shows 'Not set' for profile fields the user has not filled in yet.
