@@ -8,6 +8,8 @@ import 'package:leavecare/utils/dates.dart';
 import 'package:leavecare/utils/names.dart';
 import 'package:leavecare/utils/validators.dart';
 import 'package:leavecare/widget/app_colors.dart';
+import 'package:leavecare/widget/auth_layout.dart' show LoadingButton;
+import 'package:leavecare/widget/leave_ui.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -709,243 +711,218 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildLeaveRequestForm(BuildContext context) {
-    return Card(
-      elevation: 5,
-      margin: const EdgeInsets.all(15),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF69BF6F), Colors.white],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-          borderRadius: BorderRadius.circular(15),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(20.0),
-          child: Form(
-            key: _leaveFormKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Leave Request Form',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 30,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 15),
-                Text(
-                  'Email: $userEmail',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 15),
-                Text(
-                  'Phone: $userPhone',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 15),
-                Text(
-                  'Department: $userDept',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 15),
-                DropdownButtonFormField<String>(
-                  decoration: const InputDecoration(
-                    labelText: 'Leave Type',
-                    labelStyle: TextStyle(
-                      color: Color(0xFF1f3921),
-                      fontSize: 18,
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF1f3921)),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF1f3921)),
-                    ),
-                  ),
-                  items: ['Vacation', 'Sick Leave', 'Personal Reasons', 'Other']
-                      .map((String value) {
-                    return DropdownMenuItem<String>(
-                      value: value,
-                      child: Text(
-                        value,
-                        style:
-                            const TextStyle(color: Colors.black, fontSize: 18),
-                      ),
-                    );
-                  }).toList(),
-                  onChanged: (String? value) {
-                    _leaveType = value ?? '';
-                  },
-                  validator: (value) =>
-                      Validators.required(value, 'Leave type'),
-                ),
-                const SizedBox(height: 15),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _startDateController,
-                        readOnly: true,
-                        onTap: () {
-                          _selectDate(context, isStart: true);
-                        },
-                        validator: (value) =>
-                            Validators.required(value, 'Start date'),
-                        decoration: const InputDecoration(
-                          labelText: 'Start Date',
-                          labelStyle: TextStyle(color: Color(0xFF1f3921)),
-                          focusedBorder: OutlineInputBorder(
-                            borderSide: BorderSide(color: Color(0xFF1f3921)),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderSide: BorderSide(color: Color(0xFF1f3921)),
+    final textTheme = Theme.of(context).textTheme;
+    final int days = leaveDayCount(_startDate, _endDate);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      child: Form(
+        key: _leaveFormKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildRequesterCard(context),
+            const SizedBox(height: 16),
+            SectionCard(
+              title: 'What kind of leave?',
+              child: ChoiceChipsField(
+                options: leaveTypes,
+                iconFor: leaveTypeIcon,
+                onChanged: (value) => _leaveType = value,
+                validator: (value) => Validators.required(value, 'Leave type'),
+              ),
+            ),
+            const SizedBox(height: 12),
+            SectionCard(
+              title: 'When?',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: _startDateController,
+                          readOnly: true,
+                          onTap: () => _selectDate(context, isStart: true),
+                          validator: (value) =>
+                              Validators.required(value, 'Start date'),
+                          decoration: const InputDecoration(
+                            labelText: 'From',
+                            prefixIcon: Icon(Icons.event_rounded),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 20),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _endDateController,
-                        readOnly: true,
-                        onTap: () {
-                          _selectDate(context, isStart: false);
-                        },
-                        validator: (value) =>
-                            Validators.required(value, 'End date') ??
-                            Validators.dateRange(_startDate, _endDate),
-                        decoration: const InputDecoration(
-                          labelText: 'End Date',
-                          labelStyle: TextStyle(color: Color(0xFF1f3921)),
-                          focusedBorder: OutlineInputBorder(
-                            borderSide: BorderSide(color: Color(0xFF1f3921)),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderSide: BorderSide(color: Color(0xFF1f3921)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextFormField(
+                          controller: _endDateController,
+                          readOnly: true,
+                          onTap: () => _selectDate(context, isStart: false),
+                          validator: (value) =>
+                              Validators.required(value, 'End date') ??
+                              Validators.dateRange(_startDate, _endDate),
+                          decoration: const InputDecoration(
+                            labelText: 'To',
+                            prefixIcon: Icon(Icons.event_available_rounded),
                           ),
                         ),
+                      ),
+                    ],
+                  ),
+                  if (days > 0) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: AppColors.mint,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.wb_sunny_outlined,
+                              size: 18, color: AppColors.evergreen),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${days == 1 ? '1 day' : '$days days'} · '
+                              '${formatDateRange(_startDateController.text, _endDateController.text)}',
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: AppColors.evergreenDark,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
-                ),
-                const SizedBox(height: 15),
-                DropdownButtonFormField<String>(
-                  decoration: const InputDecoration(
-                    labelText: 'Time Off',
-                    labelStyle: TextStyle(color: Color(0xFF1f3921)),
-                    focusedBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF1f3921)),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF1f3921)),
-                    ),
+                  const SizedBox(height: 16),
+                  Text('How much time off?',
+                      style: textTheme.bodyMedium
+                          ?.copyWith(color: AppColors.muted)),
+                  const SizedBox(height: 10),
+                  ChoiceChipsField(
+                    options: timeOffOptions,
+                    onChanged: (value) => _timeOff = value,
+                    validator: (value) =>
+                        Validators.required(value, 'Time off'),
                   ),
-                  items: [
-                    'Multiple Days',
-                    'Full Day',
-                    'Half Day',
-                    'Specific Hours'
-                  ].map((String value) {
-                    return DropdownMenuItem<String>(
-                      value: value,
-                      child: Text(
-                        value,
-                        style:
-                            const TextStyle(color: Colors.black, fontSize: 18),
-                      ),
-                    );
-                  }).toList(),
-                  onChanged: (String? value) {
-                    _timeOff = value ?? '';
-                  },
-                  validator: (value) => Validators.required(value, 'Time off'),
-                ),
-                const SizedBox(height: 15),
-                TextFormField(
-                  decoration: const InputDecoration(
-                    labelText: 'Supervisor Name',
-                    labelStyle: TextStyle(color: Color(0xFF1f3921)),
-                    focusedBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF1f3921)),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF1f3921)),
-                    ),
-                  ),
-                  onChanged: (value) {
-                    _supervisorName = value;
-                  },
-                  validator: (value) =>
-                      Validators.required(value, 'Supervisor name'),
-                ),
-                const SizedBox(height: 15),
-                TextFormField(
-                  decoration: const InputDecoration(
-                    labelText: 'Supervisor Email',
-                    labelStyle: TextStyle(color: Color(0xFF1f3921)),
-                    focusedBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF1f3921)),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF1f3921)),
-                    ),
-                  ),
-                  keyboardType: TextInputType.emailAddress,
-                  onChanged: (value) {
-                    _supervisorEmail = value;
-                  },
-                  validator: (value) =>
-                      Validators.email(value, fieldName: 'Supervisor email'),
-                ),
-                const SizedBox(height: 15),
-                Material(
-                  color: const Color(0xFF69BF6F),
-                  borderRadius: BorderRadius.circular(8),
-                  child: InkWell(
-                    onTap: _isSubmitting ? null : _submitLeaveRequest,
-                    child: Container(
-                      height: 50,
-                      alignment: Alignment.center,
-                      child: _isSubmitting
-                          ? const SizedBox(
-                              height: 24,
-                              width: 24,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text(
-                              "Send Email",
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 18,
-                                color: Colors.white,
-                              ),
-                            ),
-                    ),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+            const SizedBox(height: 12),
+            SectionCard(
+              title: 'Who approves it?',
+              child: Column(
+                children: [
+                  TextFormField(
+                    decoration: const InputDecoration(
+                      labelText: 'Supervisor name',
+                      prefixIcon: Icon(Icons.badge_outlined),
+                    ),
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
+                    onChanged: (value) => _supervisorName = value,
+                    validator: (value) =>
+                        Validators.required(value, 'Supervisor name'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    decoration: const InputDecoration(
+                      labelText: 'Supervisor email',
+                      prefixIcon: Icon(Icons.alternate_email_rounded),
+                    ),
+                    keyboardType: TextInputType.emailAddress,
+                    onChanged: (value) => _supervisorEmail = value,
+                    validator: (value) =>
+                        Validators.email(value, fieldName: 'Supervisor email'),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            LoadingButton(
+              label: 'Send request',
+              icon: Icons.send_rounded,
+              isLoading: _isSubmitting,
+              onPressed: _submitLeaveRequest,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Your mail app opens with the request written for your '
+              'supervisor, and it is saved to your history.',
+              textAlign: TextAlign.center,
+              style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+
+  /// Evergreen card at the top of the form showing who is asking.
+  Widget _buildRequesterCard(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    Widget detail(IconData icon, String text) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.14),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 16, color: Colors.white),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  text,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall?.copyWith(color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: AppColors.heroGradient,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'New leave request',
+                  style: textTheme.titleLarge?.copyWith(color: Colors.white),
+                ),
+              ),
+              const Icon(Icons.flight_takeoff_rounded,
+                  color: AppColors.apricot, size: 28),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            userEmail,
+            style: textTheme.bodyMedium
+                ?.copyWith(color: Colors.white.withOpacity(0.85)),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              detail(Icons.apartment_rounded, _displayValue(userDept)),
+              detail(Icons.phone_rounded, _displayValue(userPhone)),
+            ],
+          ),
+        ],
       ),
     );
   }
