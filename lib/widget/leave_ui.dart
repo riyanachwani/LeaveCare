@@ -123,3 +123,114 @@ class ChoiceChipsField extends StatelessWidget {
     );
   }
 }
+
+/// Colours, icon and label for a request status.
+class StatusStyle {
+  const StatusStyle(this.label, this.background, this.foreground, this.icon);
+
+  final String label;
+  final Color background;
+  final Color foreground;
+  final IconData icon;
+
+  static StatusStyle of(String? status) {
+    switch ((status ?? '').toLowerCase()) {
+      case 'accepted':
+        return const StatusStyle('Approved', AppColors.leafSoft,
+            AppColors.leafInk, Icons.check_circle_rounded);
+      case 'rejected':
+        return const StatusStyle('Declined', AppColors.claySoft, AppColors.clay,
+            Icons.cancel_rounded);
+      default:
+        return const StatusStyle('Pending', AppColors.apricotSoft,
+            AppColors.apricotInk, Icons.schedule_rounded);
+    }
+  }
+}
+
+/// A soft pill showing whether a request is pending, approved or declined.
+class StatusChip extends StatelessWidget {
+  const StatusChip({super.key, required this.status});
+
+  final String? status;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = StatusStyle.of(status);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: style.background,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(style.icon, size: 14, color: style.foreground),
+          const SizedBox(width: 4),
+          Text(
+            style.label,
+            style: TextStyle(
+              color: style.foreground,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A small icon and text pair used for details inside cards.
+class DetailLine extends StatelessWidget {
+  const DetailLine({super.key, required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 17, color: AppColors.muted),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context)
+                .textTheme
+                .bodyMedium
+                ?.copyWith(color: AppColors.ink),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Rounded square holding a leave type's icon, tinted by status.
+class LeaveTypeBadge extends StatelessWidget {
+  const LeaveTypeBadge({super.key, required this.type, this.status});
+
+  final String? type;
+  final String? status;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = StatusStyle.of(status);
+    return Container(
+      width: 46,
+      height: 46,
+      decoration: BoxDecoration(
+        color: status == null ? AppColors.mint : style.background,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Icon(
+        leaveTypeIcon(type),
+        color: status == null ? AppColors.evergreen : style.foreground,
+      ),
+    );
+  }
+}

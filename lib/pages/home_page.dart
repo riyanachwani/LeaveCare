@@ -571,101 +571,32 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildLeaveHistory(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(15),
+    int count(String status) => _leaveRequests
+        .where((r) =>
+            StatusStyle.of(r['status'] as String?).label ==
+            StatusStyle.of(status).label)
+        .length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 5),
-            child: const Text(
-              'Leave History',
-              style: TextStyle(
-                color: Color(0xFF69BF6F),
-                fontSize: 30,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+          Row(
+            children: [
+              _buildStatTile(context, 'Pending', count('Pending')),
+              const SizedBox(width: 10),
+              _buildStatTile(context, 'Accepted', count('Accepted')),
+              const SizedBox(width: 10),
+              _buildStatTile(context, 'Rejected', count('Rejected')),
+            ],
           ),
-          const SizedBox(height: 15),
+          const SizedBox(height: 16),
           if (_leaveRequests.isNotEmpty)
-            ListView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: _leaveRequests.length,
-              itemBuilder: (context, index) {
-                final request = _leaveRequests[index];
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 5),
-                  child: Card(
-                    margin: const EdgeInsets.symmetric(horizontal: 5),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [Color(0xFF69BF6F), Colors.white],
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                        ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(20.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SizedBox(height: 20),
-                            Text(
-                              'Leave Type: ${request['leave_type'] ?? ''}',
-                              style: const TextStyle(
-                                fontSize: 18,
-                                color: Colors.black,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              'Supervisor: ${request['supervisor_name'] ?? ''}',
-                              style: const TextStyle(
-                                fontSize: 18,
-                                color: Colors.black,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              'Start Date: ${request['start_date'] ?? ''}',
-                              style: const TextStyle(
-                                fontSize: 18,
-                                color: Colors.black,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              'End Date: ${request['end_date'] ?? ''}',
-                              style: const TextStyle(
-                                fontSize: 18,
-                                color: Colors.black,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              'Time Off: ${request['time_off'] ?? ''}',
-                              style: const TextStyle(
-                                fontSize: 18,
-                                color: Colors.black,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            _buildStatusChip(
-                                request['status'] as String? ?? 'Pending'),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            )
+            for (final request in _leaveRequests)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _buildHistoryCard(context, request),
+              )
           else
             const Center(
               child: Text(
@@ -678,33 +609,103 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// A small coloured label showing whether a request is pending,
-  /// accepted or rejected.
-  Widget _buildStatusChip(String status) {
-    if (status.isEmpty) status = 'Pending';
-    final Color color;
-    switch (status.toLowerCase()) {
-      case 'accepted':
-        color = Colors.green.shade700;
-        break;
-      case 'rejected':
-        color = Colors.red.shade700;
-        break;
-      default:
-        color = Colors.orange.shade800;
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(20),
+  /// One of the three counters at the top of the history tab.
+  Widget _buildStatTile(BuildContext context, String status, int value) {
+    final style = StatusStyle.of(status);
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        decoration: BoxDecoration(
+          color: style.background,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(style.icon, color: style.foreground, size: 20),
+            const SizedBox(height: 8),
+            Text(
+              '$value',
+              style: Theme.of(context)
+                  .textTheme
+                  .headlineSmall
+                  ?.copyWith(color: style.foreground),
+            ),
+            Text(
+              style.label,
+              style: TextStyle(
+                  color: style.foreground, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
       ),
-      child: Text(
-        status[0].toUpperCase() + status.substring(1),
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 14,
-          fontWeight: FontWeight.bold,
+    );
+  }
+
+  Widget _buildHistoryCard(BuildContext context, Map<String, dynamic> request) {
+    final textTheme = Theme.of(context).textTheme;
+    final String status = request['status'] as String? ?? 'Pending';
+    final String start = request['start_date'] as String? ?? '';
+    final String end = request['end_date'] as String? ?? '';
+    final int days =
+        leaveDayCount(DateTime.tryParse(start), DateTime.tryParse(end));
+    final String supervisor = request['supervisor_name'] as String? ?? '';
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                LeaveTypeBadge(
+                    type: request['leave_type'] as String?, status: status),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        request['leave_type'] as String? ?? 'Leave',
+                        style: textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        formatDateRange(start, end),
+                        style: textTheme.bodyMedium
+                            ?.copyWith(color: AppColors.muted),
+                      ),
+                    ],
+                  ),
+                ),
+                StatusChip(status: status),
+              ],
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Divider(height: 1, color: AppColors.line),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: DetailLine(
+                    icon: Icons.timelapse_rounded,
+                    text: [
+                      request['time_off'] as String? ?? '',
+                      if (days > 1) '$days days',
+                    ].where((t) => t.isNotEmpty).join(' · '),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: DetailLine(
+                    icon: Icons.person_outline_rounded,
+                    text: supervisor.isEmpty ? 'No supervisor' : supervisor,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
