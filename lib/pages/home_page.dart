@@ -260,50 +260,70 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildLeaveApproval(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      child: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _approvalsFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          } else if (snapshot.hasError) {
+            return const Center(
+                child: Text('Could not load leave approvals. '
+                    'Pull down to try again.'));
+          } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+            return const Center(child: Text('No leave approvals found.'));
+          }
+          final leaveApprovals = snapshot.data!;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildApprovalBanner(context, leaveApprovals.length),
+              const SizedBox(height: 16),
+              for (final approval in leaveApprovals)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _buildLeaveApprovalCard(context, approval),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// Apricot banner that says how many requests are waiting.
+  Widget _buildApprovalBanner(BuildContext context, int count) {
     return Container(
-      padding: const EdgeInsets.all(15),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.apricotSoft,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 5),
-            child: const Text(
-              'Leave Approval',
-              style: TextStyle(
-                color: Color(0xFF69BF6F),
-                fontSize: 30,
-                fontWeight: FontWeight.bold,
-              ),
+            width: 40,
+            height: 40,
+            decoration: const BoxDecoration(
+              color: AppColors.apricot,
+              shape: BoxShape.circle,
             ),
+            child: const Icon(Icons.inbox_rounded, color: Colors.white),
           ),
-          const SizedBox(height: 15),
-          FutureBuilder<List<Map<String, dynamic>>>(
-            future: _approvalsFuture,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              } else if (snapshot.hasError) {
-                return const Center(
-                    child: Text('Could not load leave approvals. '
-                        'Pull down to try again.'));
-              } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                return const Center(child: Text('No leave approvals found.'));
-              } else {
-                List<Map<String, dynamic>> leaveApprovals = snapshot.data!;
-                return ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: leaveApprovals.length,
-                  itemBuilder: (context, index) {
-                    final approval = leaveApprovals[index];
-                    return _buildLeaveApprovalCard(context, approval);
-                  },
-                );
-              }
-            },
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              count == 1
+                  ? '1 request needs your decision'
+                  : '$count requests need your decision',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: AppColors.apricotInk,
+                  ),
+            ),
           ),
         ],
       ),
@@ -312,130 +332,124 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildLeaveApprovalCard(
       BuildContext context, Map<String, dynamic> approval) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Card(
-        margin: const EdgeInsets.symmetric(horizontal: 5),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(15),
-        ),
-        child: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Color(0xFF69BF6F), Color(0xFF69BF6F)],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(20.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    final textTheme = Theme.of(context).textTheme;
+    final String email = approval['user_email'] as String? ?? '';
+    final String name = firstNameFromEmail(email);
+    final String start = approval['start_date'] as String? ?? '';
+    final String end = approval['end_date'] as String? ?? '';
+    final int days =
+        leaveDayCount(DateTime.tryParse(start), DateTime.tryParse(end));
+    final String phone = approval['user_phone'] as String? ?? '';
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               children: [
-                const SizedBox(height: 20),
-                Text(
-                  'Leave Type: ${approval['leave_type'] ?? ''}',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    color: Colors.black,
+                CircleAvatar(
+                  radius: 23,
+                  backgroundColor: AppColors.mint,
+                  child: Text(
+                    initialsFromEmail(email),
+                    style: textTheme.titleMedium
+                        ?.copyWith(color: AppColors.evergreen),
                   ),
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  'Start Date: ${approval['start_date'] ?? ''}',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    color: Colors.black,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'End Date: ${approval['end_date'] ?? ''}',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    color: Colors.black,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Time Off: ${approval['time_off'] ?? ''}',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    color: Colors.black,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'From: ${approval['user_email'] ?? ''}',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    color: Colors.black,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Phone: ${approval['user_phone'] ?? ''}',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    color: Colors.black,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    Expanded(
-                      child: Material(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                        child: InkWell(
-                          onTap: () {
-                            _handleLeaveDecision(context, 'accepted', approval);
-                          },
-                          child: Container(
-                            height: 50,
-                            alignment: Alignment.center,
-                            child: const Text(
-                              "Accept",
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 18,
-                                color: Color(0xFF69BF6F),
-                              ),
-                            ),
-                          ),
-                        ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name.isEmpty ? 'Team member' : name,
+                          style: textTheme.titleMedium),
+                      Text(
+                        email,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall
+                            ?.copyWith(color: AppColors.muted),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Material(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                        child: InkWell(
-                          onTap: () {
-                            _handleLeaveDecision(context, 'rejected', approval);
-                          },
-                          child: Container(
-                            height: 50,
-                            alignment: Alignment.center,
-                            child: const Text(
-                              "Reject",
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 18,
-                                color: Color(0xFF69BF6F),
-                              ),
-                            ),
-                          ),
+                    ],
+                  ),
+                ),
+                const StatusChip(status: 'Pending'),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.cream,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.line),
+              ),
+              child: Row(
+                children: [
+                  LeaveTypeBadge(type: approval['leave_type'] as String?),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          approval['leave_type'] as String? ?? 'Leave',
+                          style: textTheme.titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w700),
                         ),
-                      ),
+                        const SizedBox(height: 2),
+                        Text(
+                          formatDateRange(start, end),
+                          style: textTheme.bodyMedium,
+                        ),
+                        Text(
+                          [
+                            approval['time_off'] as String? ?? '',
+                            if (days > 1) '$days days',
+                          ].where((t) => t.isNotEmpty).join(' · '),
+                          style: textTheme.bodySmall
+                              ?.copyWith(color: AppColors.muted),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
+                ],
+              ),
+            ),
+            if (phone.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              DetailLine(icon: Icons.phone_outlined, text: phone),
+            ],
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () =>
+                        _handleLeaveDecision(context, 'rejected', approval),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.clay,
+                      side: const BorderSide(
+                          color: AppColors.claySoft, width: 1.6),
+                    ),
+                    icon: const Icon(Icons.close_rounded),
+                    label: const Text('Decline'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: () =>
+                        _handleLeaveDecision(context, 'accepted', approval),
+                    style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(50)),
+                    icon: const Icon(Icons.check_rounded),
+                    label: const Text('Approve'),
+                  ),
                 ),
               ],
             ),
-          ),
+          ],
         ),
       ),
     );
