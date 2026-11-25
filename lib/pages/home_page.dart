@@ -1056,74 +1056,123 @@ class _HomePageState extends State<HomePage> {
       value.trim().isEmpty || value == 'Unknown' ? 'Not set' : value;
 
   Widget _buildProfileContentCard(BuildContext context) {
-    return Center(
-      child: Container(
-        child: Card(
-          color: const Color(0xFF69BF6F),
-          elevation: 5,
-          margin: const EdgeInsets.all(20),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
+    final textTheme = Theme.of(context).textTheme;
+    final name = firstNameFromEmail(userEmail);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
+            decoration: BoxDecoration(
+              gradient: AppColors.heroGradient,
+              borderRadius: BorderRadius.circular(24),
+            ),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 20),
-                Text(
-                  'Email: $userEmail',
-                  style: const TextStyle(fontSize: 18, color: Colors.white),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  'Phone Number: ${_displayValue(userPhone)}',
-                  style: const TextStyle(fontSize: 18, color: Colors.white),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Department: ${_displayValue(userDept)}',
-                  style: const TextStyle(fontSize: 18, color: Colors.white),
-                ),
-                const SizedBox(height: 20),
-                // Edit covers both phone and department, so it sits below
-                // them instead of squeezing the phone number's row.
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: () => _showEditDialog(context),
-                    icon: const Icon(Icons.edit),
-                    label: const Text('Edit Profile'),
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: const BoxDecoration(
+                    color: AppColors.apricot,
+                    shape: BoxShape.circle,
+                  ),
+                  child: CircleAvatar(
+                    radius: 40,
+                    backgroundColor: Colors.white,
+                    child: Text(
+                      initialsFromEmail(userEmail),
+                      style: textTheme.headlineSmall
+                          ?.copyWith(color: AppColors.evergreen),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Material(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                        child: InkWell(
-                          onTap: _confirmLogout,
-                          child: Container(
-                            height: 50,
-                            alignment: Alignment.center,
-                            child: const Text(
-                              "Logout",
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 18,
-                                color: Color(0xFF69BF6F),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 14),
+                Text(
+                  name.isEmpty ? 'Your profile' : name,
+                  style: textTheme.titleLarge?.copyWith(color: Colors.white),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  userEmail,
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodyMedium
+                      ?.copyWith(color: Colors.white.withOpacity(0.85)),
                 ),
               ],
             ),
           ),
-        ),
+          const SizedBox(height: 16),
+          SectionCard(
+            title: 'Details',
+            child: Column(
+              children: [
+                _buildProfileTile(context, Icons.mail_outline_rounded, 'Email',
+                    _displayValue(userEmail)),
+                const Divider(height: 24, color: AppColors.line),
+                _buildProfileTile(context, Icons.phone_outlined, 'Phone',
+                    _displayValue(userPhone)),
+                const Divider(height: 24, color: AppColors.line),
+                _buildProfileTile(context, Icons.apartment_rounded,
+                    'Department', _displayValue(userDept)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: () => _showEditDialog(context),
+            icon: const Icon(Icons.edit_outlined),
+            label: const Text('Edit profile'),
+          ),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: _confirmLogout,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.clay,
+              minimumSize: const Size.fromHeight(48),
+            ),
+            icon: const Icon(Icons.logout_rounded),
+            label: const Text('Log out'),
+          ),
+        ],
       ),
+    );
+  }
+
+  Widget _buildProfileTile(
+      BuildContext context, IconData icon, String label, String value) {
+    final textTheme = Theme.of(context).textTheme;
+    final bool missing = value == 'Not set';
+    return Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: AppColors.mint,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: AppColors.evergreen, size: 20),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label,
+                  style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: textTheme.bodyLarge?.copyWith(
+                  color: missing ? AppColors.muted : AppColors.ink,
+                  fontStyle: missing ? FontStyle.italic : FontStyle.normal,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -1135,10 +1184,7 @@ class _HomePageState extends State<HomePage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text(
-          'Edit Profile',
-          style: TextStyle(fontSize: 20), // Increase font size
-        ),
+        title: const Text('Edit profile'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1146,48 +1192,36 @@ class _HomePageState extends State<HomePage> {
               initialValue: _updatedPhoneNumber,
               keyboardType: TextInputType.phone,
               decoration: const InputDecoration(
-                labelText: 'Phone Number',
-                labelStyle: TextStyle(fontSize: 18), // Increase font size
+                labelText: 'Phone',
+                prefixIcon: Icon(Icons.phone_outlined),
               ),
-              style: const TextStyle(fontSize: 18), // Increase font size
-              onChanged: (value) {
-                _updatedPhoneNumber = value;
-              },
+              onChanged: (value) => _updatedPhoneNumber = value,
             ),
+            const SizedBox(height: 12),
             TextFormField(
               initialValue: _updatedDepartment,
+              textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
                 labelText: 'Department',
-                labelStyle: TextStyle(fontSize: 18), // Increase font size
+                prefixIcon: Icon(Icons.apartment_rounded),
               ),
-              style: const TextStyle(fontSize: 18), // Increase font size
-              onChanged: (value) {
-                // Update the department when the user types
-                _updatedDepartment = value;
-              },
+              onChanged: (value) => _updatedDepartment = value,
             ),
           ],
         ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         actions: [
           TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
             onPressed: () {
-              // Save updated values to Firestore
               Navigator.pop(context);
               _saveUserData();
             },
-            child: const Text(
-              'Save',
-              style: TextStyle(fontSize: 18), // Increase font size
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-            },
-            child: const Text(
-              'Cancel',
-              style: TextStyle(fontSize: 18), // Increase font size
-            ),
+            style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
+            child: const Text('Save'),
           ),
         ],
       ),
