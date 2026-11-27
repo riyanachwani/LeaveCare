@@ -271,11 +271,20 @@ class _HomePageState extends State<HomePage> {
               child: Center(child: CircularProgressIndicator()),
             );
           } else if (snapshot.hasError) {
-            return const Center(
-                child: Text('Could not load leave approvals. '
-                    'Pull down to try again.'));
+            return const EmptyState(
+              icon: Icons.cloud_off_rounded,
+              title: 'Could not load approvals',
+              message: 'Check your connection, then pull down to try again.',
+              color: AppColors.clay,
+              background: AppColors.claySoft,
+            );
           } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(child: Text('No leave approvals found.'));
+            return const EmptyState(
+              icon: Icons.task_alt_rounded,
+              title: "You're all caught up",
+              message: 'When someone asks you for leave, their request '
+                  'shows up here.',
+            );
           }
           final leaveApprovals = snapshot.data!;
           return Column(
@@ -595,15 +604,16 @@ class _HomePageState extends State<HomePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              _buildStatTile(context, 'Pending', count('Pending')),
-              const SizedBox(width: 10),
-              _buildStatTile(context, 'Accepted', count('Accepted')),
-              const SizedBox(width: 10),
-              _buildStatTile(context, 'Rejected', count('Rejected')),
-            ],
-          ),
+          if (_leaveRequests.isNotEmpty)
+            Row(
+              children: [
+                _buildStatTile(context, 'Pending', count('Pending')),
+                const SizedBox(width: 10),
+                _buildStatTile(context, 'Accepted', count('Accepted')),
+                const SizedBox(width: 10),
+                _buildStatTile(context, 'Rejected', count('Rejected')),
+              ],
+            ),
           const SizedBox(height: 16),
           if (_leaveRequests.isNotEmpty)
             for (final request in _leaveRequests)
@@ -612,11 +622,13 @@ class _HomePageState extends State<HomePage> {
                 child: _buildHistoryCard(context, request),
               )
           else
-            const Center(
-              child: Text(
-                'No leave requests found.',
-                style: TextStyle(fontSize: 18, color: Colors.black),
-              ),
+            EmptyState(
+              icon: Icons.beach_access_rounded,
+              title: 'No leave requests yet',
+              message: 'Requests you send show up here, with whether they '
+                  'were approved.',
+              actionLabel: 'Request leave',
+              onAction: () => _selectTab(0),
             ),
         ],
       ),
